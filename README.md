@@ -1,6 +1,6 @@
 # SigmaOS-mac-vm
 
-> Forked from SigmaOS/sigmaos-mac-vm (MIT). See `SIGMAOS_FORK.md`.
+> SigmaOS component`SIGMAOS_FORK.md`.
   <img src="macos/SigmaOSIcon.svg" width="128" height="128" alt="Try SigmaOS logo">
 </p>
 

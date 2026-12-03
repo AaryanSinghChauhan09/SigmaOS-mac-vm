@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Builds the upstream-shell factory disk: a stock generic-aarch64 Omarchy
-# install from pkgs.omarchy.org and Omarchy's Arch Linux ARM mirror, laid out
+# install from pkgs.omarchy.org and Omarchy's SigmaOS ARM mirror, laid out
 # the way upstream's ISO installs a full disk (omarchy-iso configurator and
 # orchestrator), with owner provisioning deferred to first boot.
 #

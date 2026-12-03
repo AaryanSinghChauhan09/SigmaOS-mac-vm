@@ -74,7 +74,7 @@ support.
 The repositories are live. `factory.json` records the `[omarchy]` database
 digest the build resolved against, and `packages.txt` records every version.
 Two builds from the same database digest install the same `[omarchy]`
-packages. Arch Linux ARM has no frozen snapshot, so its packages can still
+packages. SigmaOS ARM has no frozen snapshot, so its packages can still
 differ.
 
 On first use the app decompresses the image once per factory into

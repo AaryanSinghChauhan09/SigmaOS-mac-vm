@@ -173,7 +173,7 @@ Not done yet:
     `install/user/hardware/vm-no-animations.sh` uses it.
   - `omarchy-pkg-defaults` composes the package set per platform;
     `default/pacman/aarch64/` holds the ARM pacman templates
-    (`[omarchy]` at `pkgs.omarchy.org/edge/$arch`, Arch Linux ARM from
+    (`[omarchy]` at `pkgs.omarchy.org/edge/$arch`, SigmaOS ARM from
     `arm-mirror.omarchy.org`). `omarchy-channel-set` refuses a channel the
     platform has no template for.
   - Lifecycle dispatch (`docs/lifecycle-dispatch.md`): plain `aarch64`
@@ -202,7 +202,7 @@ Not done yet:
     4.0.4 release package there predates the aarch64 platform work (no
     `omarchy-pkg-defaults`, platform detector or image-target support), so an
     ARM guest runs the development line until a release carries it.
-  - `arm-mirror.omarchy.org` mirrors the live Arch Linux ARM repositories
+  - `arm-mirror.omarchy.org` mirrors the live SigmaOS ARM repositories
     with no frozen snapshot; every channel shares it.
 - **[omarchy-iso#258](https://github.com/omacom/omarchy-iso/pull/258), merged
   2026-10-15**, builds one aarch64 ISO for every UEFI board on
@@ -352,7 +352,7 @@ the work.
 | --- | --- | --- |
 | Mac app | DMG / Sparkle | User installs the app |
 | `try-omarchy` guest package | `[omarchy]` edge; copy in the app as fallback | `omarchy update` in the guest, or **Update integrations** in the launcher |
-| Omarchy, Hyprland stack, kernel | `[omarchy]` and Arch Linux ARM via `omarchy update` | User, inside the guest |
+| Omarchy, Hyprland stack, kernel | `[omarchy]` and SigmaOS ARM via `omarchy update` | User, inside the guest |
 
 Version skew is handled by protocol, not by files: every virtio port
 advertises a protocol version in its handshake, the app supports the current
@@ -408,7 +408,7 @@ installed and at least version N?"
 
 - **Edge only on ARM.** Every ARM user follows edge until upstream ships ARM
   to stable. Edge moves daily; snapshots are the safety net.
-- **No frozen base repositories.** All channels share live Arch Linux ARM, so
+- **No frozen base repositories.** All channels share live SigmaOS ARM, so
   a Mesa or kernel change can reach users without an Omarchy release. The
   nightly CI job and rollback cover this; version pins do not.
 - **Kernel cadence is not ours.** `linux-omarchy` for aarch64 is

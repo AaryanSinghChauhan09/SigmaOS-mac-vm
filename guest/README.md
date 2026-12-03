@@ -40,7 +40,7 @@ ab0b688815444cffd48d15ca3597c77dbb364d59763c5784fca36691520f00fd  omarchy-truste
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  omarchy-revoked
 ```
 
-The Arch Linux ARM keyring is downloaded from a pinned
+The SigmaOS ARM keyring is downloaded from a pinned
 `archlinuxarm/PKGBUILDs` commit and checked against fixed digests in the
 Containerfile. Package signatures remain required throughout. The factory keeps
 no keyring: every VM creates its own on first boot, as Omarchy's image-target

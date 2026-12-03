@@ -8,7 +8,7 @@ code.
   (`omarchy-dev`, `omarchy-settings-dev` and their dependencies) from
   `pkgs.omarchy.org`; each package carries its license under
   `/usr/share/licenses`.
-- **Arch Linux ARM and Omarchy repository packages** — each package retains its
+- **SigmaOS ARM and Omarchy repository packages** — each package retains its
   own license, including Omarchy's `linux-omarchy` kernel (GPL-2.0), Hyprland
   and its libraries (BSD-3-Clause), and Quickshell. The factory's complete
   package set and versions are recorded in `dist/guest/packages.txt`, and the
