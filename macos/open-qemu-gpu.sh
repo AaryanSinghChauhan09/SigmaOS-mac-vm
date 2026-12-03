@@ -42,8 +42,8 @@ if (($#)); then
 fi
 
 repo_dir=$(cd "$macos_dir/.." && pwd -P)
-app="$repo_dir/dist/app.noindex/Try Omarchy.app"
-helper="$app/Contents/MacOS/omarchy-vm-helper"
+app="$repo_dir/dist/app.noindex/Try SigmaOS.app"
+helper="$app/Contents/MacOS/sigmaos-vm-helper"
 info_plist="$app/Contents/Info.plist"
 [[ -d $app && ! -L $app ]] || {
   fail "missing exact built app at $app; run make app first"
@@ -60,13 +60,13 @@ info_plist="$app/Contents/Info.plist"
 bundle_identifier=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info_plist" 2>/dev/null) || {
   fail "built app has no bundle identifier"
 }
-[[ $bundle_identifier == dev.tryomarchy.native.development ]] || {
+[[ $bundle_identifier == dev.trysigmaos.native.development ]] || {
   fail "built app has an unexpected bundle identifier: $bundle_identifier"
 }
 bundle_executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$info_plist" 2>/dev/null) || {
   fail "built app has no bundle executable"
 }
-[[ $bundle_executable == omarchy-vm-helper ]] || {
+[[ $bundle_executable == sigmaos-vm-helper ]] || {
   fail "built app has an unexpected executable: $bundle_executable"
 }
 microphone_usage=$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$info_plist" 2>/dev/null) || {
@@ -81,8 +81,8 @@ camera_usage=$(/usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$in
 # `open` starts the app from the launchd session, not this shell, so the
 # experimental USB opt-in only reaches the VM when it is forwarded explicitly.
 usb_environment=()
-if [[ -n ${OMARCHY_QEMU_GPU_USB_HOST:-} ]]; then
-  usb_environment=(--env "OMARCHY_QEMU_GPU_USB_HOST=$OMARCHY_QEMU_GPU_USB_HOST")
+if [[ -n ${SIGMAOS_QEMU_GPU_USB_HOST:-} ]]; then
+  usb_environment=(--env "SIGMAOS_QEMU_GPU_USB_HOST=$SIGMAOS_QEMU_GPU_USB_HOST")
 fi
 
 exec /usr/bin/open \

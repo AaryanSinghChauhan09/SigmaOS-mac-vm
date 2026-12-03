@@ -1,9 +1,9 @@
 #!/bin/bash
 #
-# Installs the try-omarchy package the way a guest gets it, against Omarchy's
+# Installs the try-sigmaos package the way a guest gets it, against SigmaOS's
 # live aarch64 repositories, inside the guest builder image
 # (guest/factory/Containerfile): its dependencies resolve, the DKMS battery
-# module and v4l2loopback build for linux-omarchy's headers, the install
+# module and v4l2loopback build for linux-sigmaos's headers, the install
 # hooks enable the preset units, an upgrade from the base package keeps the
 # administrator's choices, and removal leaves nothing behind.
 #
@@ -38,25 +38,25 @@ SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 DisableSandbox
 
-[omarchy]
-Server = https://pkgs.omarchy.org/edge/$arch
+[sigmaos]
+Server = https://pkgs.sigmaos.org/edge/$arch
 
 [core]
-Server = https://arm-mirror.omarchy.org/$arch/$repo
+Server = https://arm-mirror.sigmaos.org/$arch/$repo
 
 [extra]
-Server = https://arm-mirror.omarchy.org/$arch/$repo
+Server = https://arm-mirror.sigmaos.org/$arch/$repo
 
 [alarm]
-Server = https://arm-mirror.omarchy.org/$arch/$repo
+Server = https://arm-mirror.sigmaos.org/$arch/$repo
 
 [aur]
-Server = https://arm-mirror.omarchy.org/$arch/$repo
+Server = https://arm-mirror.sigmaos.org/$arch/$repo
 EOF
-pacman-key --populate omarchy >/dev/null 2>&1 || die "cannot import Omarchy's repository key"
-pacman -Syu --noconfirm >/tmp/sync.log 2>&1 || { tail -20 /tmp/sync.log; die "cannot update the builder from Omarchy's repositories"; }
+pacman-key --populate sigmaos >/dev/null 2>&1 || die "cannot import SigmaOS's repository key"
+pacman -Syu --noconfirm >/tmp/sync.log 2>&1 || { tail -20 /tmp/sync.log; die "cannot update the builder from SigmaOS's repositories"; }
 
-# Every guest has linux-omarchy itself, and DKMS builds only for a kernel
+# Every guest has linux-sigmaos itself, and DKMS builds only for a kernel
 # whose module tree is installed. Its initramfs and boot-entry hooks have
 # nothing to do here, as in the factory build.
 mkdir -p /etc/pacman.d/hooks
@@ -64,7 +64,7 @@ for hook in 60-mkinitcpio-remove.hook 60-limine-mkinitcpio-remove-pre.hook 80-li
   90-limine-mkinitcpio-remove-post.hook 90-mkinitcpio-install.hook; do
   ln -sfn /dev/null "/etc/pacman.d/hooks/$hook"
 done
-pacman -S --noconfirm --needed linux-omarchy >/tmp/kernel.log 2>&1 || { tail -20 /tmp/kernel.log; die "cannot install linux-omarchy"; }
+pacman -S --noconfirm --needed linux-sigmaos >/tmp/kernel.log 2>&1 || { tail -20 /tmp/kernel.log; die "cannot install linux-sigmaos"; }
 
 version_of() { pacman -Qp "$1" 2>/dev/null | awk '{print $2}'; }
 new_version=$(version_of "$new")
@@ -77,7 +77,7 @@ if [[ -n $base ]]; then
   order=$(vercmp "$new_version" "$base_version")
   if [[ ${PACKAGE_CHANGED:-0} == 1 ]]; then
     if ((order > 0)); then ok "the changed package has a higher version ($base_version -> $new_version)"
-    else bad "the package's files changed but its version did not go up ($base_version -> $new_version): bump pkgrel in guest/package/try-omarchy/PKGBUILD"; fi
+    else bad "the package's files changed but its version did not go up ($base_version -> $new_version): bump pkgrel in guest/package/try-sigmaos/PKGBUILD"; fi
   elif ((order < 0)); then
     bad "the version went down ($base_version -> $new_version)"
   fi
@@ -97,7 +97,7 @@ kernel_release() {
 
 # The system and user units the package's presets enable.
 preset_units() { # system|user
-  awk '$1 == "enable" { print $2 }' "/usr/lib/systemd/$1-preset/80-try-omarchy.preset"
+  awk '$1 == "enable" { print $2 }' "/usr/lib/systemd/$1-preset/80-try-sigmaos.preset"
 }
 
 # The M key (<AB07>) of an Apple ISO keyboard with these layouts.
@@ -120,9 +120,9 @@ italian_is_qwerty() {
 
 check_installed() { # label
   local label=$1 release unit missing=() module
-  check "$label: pacman's file check" pacman -Qkk try-omarchy
-  release=$(kernel_release) || { bad "$label: linux-omarchy-headers installed no kernel build directory"; return; }
-  for module in try-omarchy-battery v4l2loopback; do
+  check "$label: pacman's file check" pacman -Qkk try-sigmaos
+  release=$(kernel_release) || { bad "$label: linux-sigmaos-headers installed no kernel build directory"; return; }
+  for module in try-sigmaos-battery v4l2loopback; do
     if dkms status -m "$module" -k "$release" 2>/dev/null | grep -q ': installed'; then
       ok "$label: DKMS built $module for $release"
     else
@@ -141,15 +141,15 @@ check_installed() { # label
   else ok "$label: every preset unit is enabled"; fi
   check "$label: NTP is enabled" test "$(systemctl is-enabled systemd-timesyncd.service 2>/dev/null)" = enabled
   # The graphical bridges start with the desktop session, not every user manager.
-  for unit in omarchy-native-audio-bridge.service omarchy-native-camera-bridge.service omarchy-native-clipboard-bridge.service; do
+  for unit in sigmaos-native-audio-bridge.service sigmaos-native-camera-bridge.service sigmaos-native-clipboard-bridge.service; do
     if [[ -L /etc/systemd/user/graphical-session.target.wants/$unit && ! -e /etc/systemd/user/default.target.wants/$unit ]]; then
       ok "$label: $unit starts with the graphical session"
     else
       bad "$label: $unit is not wanted by graphical-session.target alone"
     fi
   done
-  check "$label: sudoers drop-in parses" visudo -cf /etc/sudoers.d/try-omarchy-timezone
-  check "$label: version file" grep -qx "$(pacman -Q try-omarchy | awk '{print $2}')" /usr/share/try-omarchy/version
+  check "$label: sudoers drop-in parses" visudo -cf /etc/sudoers.d/try-sigmaos-timezone
+  check "$label: version file" grep -qx "$(pacman -Q try-sigmaos | awk '{print $2}')" /usr/share/try-sigmaos/version
 }
 
 if [[ -n $base ]]; then
@@ -157,23 +157,23 @@ if [[ -n $base ]]; then
   ok "base package installs with its dependencies"
   check_installed base
   # The administrator's choices survive the upgrade.
-  systemctl --global disable omarchy-native-camera-bridge.service >/dev/null 2>&1
-  systemctl --global mask omarchy-native-clipboard-bridge.service >/dev/null 2>&1
-  systemctl disable try-omarchy-timezone.service >/dev/null 2>&1
+  systemctl --global disable sigmaos-native-camera-bridge.service >/dev/null 2>&1
+  systemctl --global mask sigmaos-native-clipboard-bridge.service >/dev/null 2>&1
+  systemctl disable try-sigmaos-timezone.service >/dev/null 2>&1
   if install_package "$new" /tmp/upgrade.log; then
     ok "upgrade $base_version -> $new_version"
-    [[ $(systemctl --global is-enabled omarchy-native-camera-bridge.service 2>/dev/null) == disabled ]] &&
+    [[ $(systemctl --global is-enabled sigmaos-native-camera-bridge.service 2>/dev/null) == disabled ]] &&
       ok "upgrade: a disabled user unit stays disabled" || bad "upgrade: re-enabled a user unit the administrator disabled"
-    [[ $(systemctl --global is-enabled omarchy-native-clipboard-bridge.service 2>/dev/null) == masked ]] &&
+    [[ $(systemctl --global is-enabled sigmaos-native-clipboard-bridge.service 2>/dev/null) == masked ]] &&
       ok "upgrade: a masked user unit stays masked" || bad "upgrade: unmasked a user unit"
-    [[ $(systemctl is-enabled try-omarchy-timezone.service 2>/dev/null) == disabled ]] &&
+    [[ $(systemctl is-enabled try-sigmaos-timezone.service 2>/dev/null) == disabled ]] &&
       ok "upgrade: a disabled system unit stays disabled" || bad "upgrade: re-enabled a system unit the administrator disabled"
-    check "upgrade: pacman's file check" pacman -Qkk try-omarchy
+    check "upgrade: pacman's file check" pacman -Qkk try-sigmaos
   else
     bad "upgrade $base_version -> $new_version"
   fi
-  pacman -R --noconfirm try-omarchy >/dev/null 2>&1
-  systemctl --global unmask omarchy-native-clipboard-bridge.service >/dev/null 2>&1
+  pacman -R --noconfirm try-sigmaos >/dev/null 2>&1
+  systemctl --global unmask sigmaos-native-clipboard-bridge.service >/dev/null 2>&1
 fi
 
 # A fresh install, as the factory build makes it.
@@ -187,9 +187,9 @@ else
 fi
 
 # Removal: the package's files, its DKMS modules and its unit links go.
-mapfile -t owned < <(pacman -Qlq try-omarchy | grep -v '/$')
+mapfile -t owned < <(pacman -Qlq try-sigmaos | grep -v '/$')
 release=$(kernel_release)
-if pacman -R --noconfirm try-omarchy >/tmp/remove.log 2>&1; then
+if pacman -R --noconfirm try-sigmaos >/tmp/remove.log 2>&1; then
   ok "removal"
   left=()
   for path in "${owned[@]}"; do
@@ -197,9 +197,9 @@ if pacman -R --noconfirm try-omarchy >/tmp/remove.log 2>&1; then
   done
   # pacman keeps changed backup files as .pacsave; the package's own are unchanged.
   ((${#left[@]} == 0)) && ok "removal: no packaged file is left" || bad "removal: files left: ${left[*]}"
-  dkms status -m try-omarchy-battery 2>/dev/null | grep -q . &&
+  dkms status -m try-sigmaos-battery 2>/dev/null | grep -q . &&
     bad "removal: the DKMS battery module is still registered" || ok "removal: the DKMS battery module is gone"
-  [[ -z $release || ! -e /usr/lib/modules/$release/updates/dkms/try-omarchy-battery.ko.zst ]] ||
+  [[ -z $release || ! -e /usr/lib/modules/$release/updates/dkms/try-sigmaos-battery.ko.zst ]] ||
     bad "removal: the battery module file is still installed"
   dangling=$(find /etc/systemd/system /etc/systemd/user -xtype l 2>/dev/null)
   [[ -z $dangling ]] && ok "removal: no unit link points at a removed unit" ||

@@ -22,9 +22,9 @@ assert_fails_with() {
     fail "failure did not contain [$expected]: $output"
 }
 
-test_root=$(mktemp -d /private/tmp/omarchy-macos-compatibility-test.XXXXXX)
+test_root=$(mktemp -d /private/tmp/sigmaos-macos-compatibility-test.XXXXXX)
 case "$test_root" in
-  /private/tmp/omarchy-macos-compatibility-test.??????) ;;
+  /private/tmp/sigmaos-macos-compatibility-test.??????) ;;
   *) fail "unexpected test root: $test_root" ;;
 esac
 cleanup() {

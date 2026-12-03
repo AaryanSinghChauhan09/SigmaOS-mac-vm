@@ -133,7 +133,7 @@ publish_dir=
 remove_generated_dir() {
   local path=$1
   [[ -n $path && ( -e $path || -L $path ) ]] || return 0
-  if [[ $path == /private/tmp/omarchy-qemu-gpu-runtime.* || \
+  if [[ $path == /private/tmp/sigmaos-qemu-gpu-runtime.* || \
         $path == "$build_dir"/.qemu-gpu-runtime.* ]]; then
     rm -rf -- "$path"
     return
@@ -155,7 +155,7 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-work_dir=$(mktemp -d /private/tmp/omarchy-qemu-gpu-runtime.XXXXXX)
+work_dir=$(mktemp -d /private/tmp/sigmaos-qemu-gpu-runtime.XXXXXX)
 archive_dir="$work_dir/archives"
 extract_dir="$work_dir/extracted"
 staged_runtime="$work_dir/runtime"
@@ -452,9 +452,9 @@ verify_runtime_tree() {
     die "relocated QEMU is missing the SDL audio backend"
 
   for marker in \
-    OMARCHY_SDL_AUDIO_CONTROL_DIRECTORY \
-    OMARCHY_SDL_INPUT_DEVICE_NAME \
-    OMARCHY_SDL_OUTPUT_DEVICE_NAME \
+    SIGMAOS_SDL_AUDIO_CONTROL_DIRECTORY \
+    SIGMAOS_SDL_INPUT_DEVICE_NAME \
+    SIGMAOS_SDL_OUTPUT_DEVICE_NAME \
     'HVF free-page backing replacement failed' \
     guest_owner_uid \
     guest_owner_gid; do

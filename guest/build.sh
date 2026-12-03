@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Builds the guest: the try-omarchy integration package, then the factory
+# Builds the guest: the try-sigmaos integration package, then the factory
 # disk with that package installed. Both run in the privileged ARM64 builder.
 # --factory-only builds the disk with the package already in DIR/packages
 # (make guest builds the package as its own cached step).
@@ -29,6 +29,6 @@ if ((!factory_only)); then
   "$guest_dir/package/build.sh" --output "$output/packages"
 fi
 shopt -s nullglob
-packages=("$output"/packages/try-omarchy-*.pkg.tar.zst)
-((${#packages[@]} == 1)) || { echo "guest/build.sh: expected one try-omarchy package" >&2; exit 1; }
+packages=("$output"/packages/try-sigmaos-*.pkg.tar.zst)
+((${#packages[@]} == 1)) || { echo "guest/build.sh: expected one try-sigmaos package" >&2; exit 1; }
 "$guest_dir/factory/build-container.sh" --output "$output" --package "${packages[0]}"

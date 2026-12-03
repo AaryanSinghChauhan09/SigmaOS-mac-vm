@@ -20,15 +20,15 @@ as_user() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESS
 
 # --- the Mac's ports ---------------------------------------------------------------------
 for port in audio clipboard camera battery timezone settings authentication guest; do
-  [[ -e /dev/virtio-ports/dev.tryomarchy.$port ]] && ok "port dev.tryomarchy.$port" || bad "no port dev.tryomarchy.$port"
+  [[ -e /dev/virtio-ports/dev.trysigmaos.$port ]] && ok "port dev.trysigmaos.$port" || bad "no port dev.trysigmaos.$port"
 done
-[[ -s /run/try-omarchy/cmdline ]] && ok "host settings credential published: $(tr '\n' ' ' </run/try-omarchy/cmdline | cut -c1-120)" ||
-  bad "no host settings at /run/try-omarchy/cmdline"
+[[ -s /run/try-sigmaos/cmdline ]] && ok "host settings credential published: $(tr '\n' ' ' </run/try-sigmaos/cmdline | cut -c1-120)" ||
+  bad "no host settings at /run/try-sigmaos/cmdline"
 
-for unit in try-omarchy-timezone.service try-omarchy-guest-status.service omarchy-native-battery-bridge.service; do
+for unit in try-sigmaos-timezone.service try-sigmaos-guest-status.service sigmaos-native-battery-bridge.service; do
   [[ $(systemctl is-active "$unit") == active ]] && ok "$unit is active" || bad "$unit is $(systemctl is-active "$unit")"
 done
-for unit in omarchy-native-audio-bridge.service omarchy-native-camera-bridge.service omarchy-native-clipboard-bridge.service; do
+for unit in sigmaos-native-audio-bridge.service sigmaos-native-camera-bridge.service sigmaos-native-clipboard-bridge.service; do
   active=$(as_user systemctl --user show "$unit" -p ActiveState | sed 's/^ActiveState=//')
   restarts=$(as_user systemctl --user show "$unit" -p NRestarts | sed 's/^NRestarts=//')
   if [[ $active == active && ${restarts:-0} == 0 ]]; then ok "$unit is active"; else bad "$unit: $active, $restarts restarts"; fi
@@ -37,8 +37,8 @@ done
 # --- boot -------------------------------------------------------------------------------
 # Limine boots the installed kernel, not one the factory image was built with.
 owner=$(pacman -Qqo "/usr/lib/modules/$(uname -r)/vmlinuz" 2>/dev/null)
-[[ $owner == linux-omarchy ]] && ok "the running kernel $(uname -r) is the installed linux-omarchy $(pacman -Q linux-omarchy | cut -d' ' -f2)" ||
-  bad "the running kernel $(uname -r) is not the installed linux-omarchy $(pacman -Q linux-omarchy 2>/dev/null | cut -d' ' -f2)"
+[[ $owner == linux-sigmaos ]] && ok "the running kernel $(uname -r) is the installed linux-sigmaos $(pacman -Q linux-sigmaos | cut -d' ' -f2)" ||
+  bad "the running kernel $(uname -r) is not the installed linux-sigmaos $(pacman -Q linux-sigmaos 2>/dev/null | cut -d' ' -f2)"
 
 # --- integrations ----------------------------------------------------------------------
 zone=$(timedatectl show -p Timezone --value)

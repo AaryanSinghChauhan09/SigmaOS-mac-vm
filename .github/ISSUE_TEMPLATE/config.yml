@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Problem in Omarchy itself
-    url: https://github.com/omacom/omarchy/issues
-    about: If it also happens on real hardware, report it to Omarchy.
+  - name: Problem in SigmaOS itself
+    url: https://github.com/AaryanSinghChauhan09/sigmaos/issues
+    about: If it also happens on real hardware, report it to SigmaOS.
   - name: Security vulnerability
-    url: https://github.com/omacom/try-omarchy/security/advisories/new
+    url: https://github.com/AaryanSinghChauhan09/try-sigmaos/security/advisories/new
     about: Report it privately, not in a public issue.

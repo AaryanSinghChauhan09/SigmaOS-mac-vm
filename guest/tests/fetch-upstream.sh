@@ -1,13 +1,13 @@
 #!/bin/bash
 #
-# Unpacks the Omarchy the factory installs today (omarchy-dev and
-# omarchy-settings-dev from the aarch64 edge repository) into DIR, for the
+# Unpacks the SigmaOS the factory installs today (sigmaos-dev and
+# sigmaos-settings-dev from the aarch64 edge repository) into DIR, for the
 # package's upstream contract tests (guest/package/tests/test_upstream.py).
 #
 #   guest/tests/fetch-upstream.sh DIR
 #
 # Each archive must match the SHA-256 the repository database lists, and its
-# signature must verify against the reviewed Omarchy key (guest/keys) when
+# signature must verify against the reviewed SigmaOS key (guest/keys) when
 # gpgv is installed. DIR/versions.txt records what was unpacked.
 
 set -euo pipefail
@@ -22,20 +22,20 @@ for tool in curl tar zstd; do
   command -v "$tool" >/dev/null || fail "$tool is required"
 done
 repo_dir=$(cd "$(dirname "$0")/../.." && pwd)
-repository=https://pkgs.omarchy.org/edge/aarch64
+repository=https://pkgs.sigmaos.org/edge/aarch64
 out=$1
 mkdir -p "$out"
 work=$(mktemp -d "${TMPDIR:-/tmp}/fetch-upstream.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-curl -fsSL --retry 3 -o "$work/omarchy.db" "$repository/omarchy.db"
+curl -fsSL --retry 3 -o "$work/sigmaos.db" "$repository/sigmaos.db"
 mkdir "$work/db"
-zstd -dc "$work/omarchy.db" | tar -x -C "$work/db"
+zstd -dc "$work/sigmaos.db" | tar -x -C "$work/db"
 
 keyring=""
 if command -v gpgv >/dev/null && command -v gpg >/dev/null; then
-  keyring=$work/omarchy-keyring.gpg
-  gpg --dearmor <"$repo_dir/guest/keys/omarchy.gpg" >"$keyring"
+  keyring=$work/sigmaos-keyring.gpg
+  gpg --dearmor <"$repo_dir/guest/keys/sigmaos.gpg" >"$keyring"
 fi
 
 field() { # desc-file field
@@ -43,7 +43,7 @@ field() { # desc-file field
 }
 
 : >"$out/versions.txt"
-for name in omarchy-dev omarchy-settings-dev; do
+for name in sigmaos-dev sigmaos-settings-dev; do
   desc=""
   for candidate in "$work/db/$name"-[0-9]*/desc; do
     [[ $(field "$candidate" NAME) == "$name" ]] && desc=$candidate
@@ -58,7 +58,7 @@ for name in omarchy-dev omarchy-settings-dev; do
   if [[ -n $keyring ]]; then
     curl -fsSL --retry 3 -o "$work/$file.sig" "$repository/$file.sig"
     gpgv --quiet --keyring "$keyring" "$work/$file.sig" "$work/$file" 2>/dev/null ||
-      fail "$file is not signed by the reviewed Omarchy key"
+      fail "$file is not signed by the reviewed SigmaOS key"
   fi
   zstd -dc "$work/$file" | tar -x -C "$out" --exclude='.PKGINFO' --exclude='.BUILDINFO' --exclude='.MTREE' --exclude='.INSTALL'
   printf '%s %s\n' "$name" "$(field "$desc" VERSION)" >>"$out/versions.txt"

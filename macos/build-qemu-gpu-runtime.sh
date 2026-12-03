@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Usage: macos/build-qemu-gpu-runtime.sh [--archive-dir DIR]
 
-Build the pinned QEMU/VirGL source stack for macOS 15.0 with Try Omarchy's Cocoa identity,
+Build the pinned QEMU/VirGL source stack for macOS 15.0 with Try SigmaOS's Cocoa identity,
 dynamic-display, immersive-mode, notch, pause-ownership, pinch-zoom, touch-scroll, multi-display, and ISO
 keyboard patches, then relocate, sign, validate, and
 atomically stage it at:
@@ -16,7 +16,7 @@ The build is Apple-Silicon/HVF-only. It enables Cocoa+VirGL, SLIRP user
 networking, SDL duplex audio, and virtio-9p folder sharing. All downloaded source archives and wheels are
 immutable and checksum-pinned; scratch sources are removed on every exit.
 
-Set OMARCHY_RUNTIME_BUILD_JOBS to a positive integer to bound compilation.
+Set SIGMAOS_RUNTIME_BUILD_JOBS to a positive integer to bound compilation.
 With --archive-dir, reuse already-downloaded pinned archives from DIR. Every
 archive is copied into private scratch space and checksum-verified before use.
 EOF
@@ -25,12 +25,12 @@ EOF
 # Use the guarded array expansions below: Bash 3.2 treats an empty array as
 # unbound under nounset, even when it has been initialized.
 ninja_jobs=()
-if [[ -n ${OMARCHY_RUNTIME_BUILD_JOBS:-} ]]; then
-  [[ $OMARCHY_RUNTIME_BUILD_JOBS =~ ^[1-9][0-9]{0,5}$ ]] || {
-    echo 'qemu-source-build: OMARCHY_RUNTIME_BUILD_JOBS must be a positive integer' >&2
+if [[ -n ${SIGMAOS_RUNTIME_BUILD_JOBS:-} ]]; then
+  [[ $SIGMAOS_RUNTIME_BUILD_JOBS =~ ^[1-9][0-9]{0,5}$ ]] || {
+    echo 'qemu-source-build: SIGMAOS_RUNTIME_BUILD_JOBS must be a positive integer' >&2
     exit 64
   }
-  ninja_jobs=(-j "$OMARCHY_RUNTIME_BUILD_JOBS")
+  ninja_jobs=(-j "$SIGMAOS_RUNTIME_BUILD_JOBS")
 fi
 
 archive_cache=
@@ -330,7 +330,7 @@ work_dir=
 remove_work_dir() {
   local path=$1
   [[ -n $path && ( -e $path || -L $path ) ]] || return 0
-  [[ $path == /private/tmp/omarchy-qemu-source-build.* ]] || \
+  [[ $path == /private/tmp/sigmaos-qemu-source-build.* ]] || \
     die "refusing to remove unexpected scratch path: $path"
   rm -rf -- "$path"
 }
@@ -347,7 +347,7 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-work_dir=$(mktemp -d /private/tmp/omarchy-qemu-source-build.XXXXXX)
+work_dir=$(mktemp -d /private/tmp/sigmaos-qemu-source-build.XXXXXX)
 archive_dir="$work_dir/archives"
 listing_dir="$work_dir/listings"
 source_parent="$work_dir/source"
@@ -515,76 +515,76 @@ mkdir -p "$source_dir/subprojects/keycodemapdb" "$source_dir/subprojects/dtc"
 tar -xzf "$keycodemap_archive" -C "$source_dir/subprojects/keycodemapdb" --strip-components=1
 tar -xzf "$dtc_archive" -C "$source_dir/subprojects/dtc" --strip-components=1
 
-verify_file_sha "Try Omarchy texture-borrowing patch" "$texture_patch" "$texture_patch_sha256"
-verify_file_sha "Try Omarchy GPU-resolution patch" "$gpu_fix_patch" "$gpu_fix_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa product-identity patch" \
+verify_file_sha "Try SigmaOS texture-borrowing patch" "$texture_patch" "$texture_patch_sha256"
+verify_file_sha "Try SigmaOS GPU-resolution patch" "$gpu_fix_patch" "$gpu_fix_patch_sha256"
+verify_file_sha "Try SigmaOS Cocoa product-identity patch" \
   "$identity_patch" "$identity_patch_sha256"
-verify_file_sha "Try Omarchy dynamic-display patch" "$display_patch" "$display_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa immersive-mode patch" \
+verify_file_sha "Try SigmaOS dynamic-display patch" "$display_patch" "$display_patch_sha256"
+verify_file_sha "Try SigmaOS Cocoa immersive-mode patch" \
   "$immersive_patch" "$immersive_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa full-grab patch" \
+verify_file_sha "Try SigmaOS Cocoa full-grab patch" \
   "$full_grab_patch" "$full_grab_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa full-grab re-enable patch" \
+verify_file_sha "Try SigmaOS Cocoa full-grab re-enable patch" \
   "$reenable_patch" "$reenable_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa host-keys patch" \
+verify_file_sha "Try SigmaOS Cocoa host-keys patch" \
   "$host_keys_patch" "$host_keys_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa media-keys patch" \
+verify_file_sha "Try SigmaOS Cocoa media-keys patch" \
   "$media_keys_patch" "$media_keys_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa pause-ownership patch" \
+verify_file_sha "Try SigmaOS Cocoa pause-ownership patch" \
   "$pause_ownership_patch" "$pause_ownership_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa pinch-zoom patch" \
+verify_file_sha "Try SigmaOS Cocoa pinch-zoom patch" \
   "$pinch_patch" "$pinch_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa precise-scroll patch" \
+verify_file_sha "Try SigmaOS Cocoa precise-scroll patch" \
   "$precise_scroll_patch" "$precise_scroll_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa touch-scroll patch" \
+verify_file_sha "Try SigmaOS Cocoa touch-scroll patch" \
   "$touch_scroll_patch" "$touch_scroll_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa ISO Section/Grave swap patch" \
+verify_file_sha "Try SigmaOS Cocoa ISO Section/Grave swap patch" \
   "$iso_swap_patch" "$iso_swap_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa injected-text patch" \
+verify_file_sha "Try SigmaOS Cocoa injected-text patch" \
   "$injected_text_patch" "$injected_text_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa Command-chord patch" \
+verify_file_sha "Try SigmaOS Cocoa Command-chord patch" \
   "$command_chord_patch" "$command_chord_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa Korean Caps Lock patch" \
+verify_file_sha "Try SigmaOS Cocoa Korean Caps Lock patch" \
   "$korean_caps_lock_patch" "$korean_caps_lock_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa pointer-mapping patch" \
+verify_file_sha "Try SigmaOS Cocoa pointer-mapping patch" \
   "$pointer_mapping_patch" "$pointer_mapping_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa pointer modifier patch" \
+verify_file_sha "Try SigmaOS Cocoa pointer modifier patch" \
   "$pointer_modifiers_patch" "$pointer_modifiers_patch_sha256"
-verify_file_sha "Try Omarchy SDL audio-device patch" \
+verify_file_sha "Try SigmaOS SDL audio-device patch" \
   "$audio_device_patch" "$audio_device_patch_sha256"
-verify_file_sha "Try Omarchy 9p shared-folder patch" \
+verify_file_sha "Try SigmaOS 9p shared-folder patch" \
   "$shared_folder_patch" "$shared_folder_patch_sha256"
-verify_file_sha "Try Omarchy HVF free-page reclaim patch" \
+verify_file_sha "Try SigmaOS HVF free-page reclaim patch" \
   "$memory_reclaim_patch" "$memory_reclaim_patch_sha256"
-verify_file_sha "Try Omarchy HVF mapped-sections patch" \
+verify_file_sha "Try SigmaOS HVF mapped-sections patch" \
   "$mapped_sections_patch" "$mapped_sections_patch_sha256"
-verify_file_sha "Try Omarchy Darwin GPU fence polling patch" \
+verify_file_sha "Try SigmaOS Darwin GPU fence polling patch" \
   "$fence_poll_patch" "$fence_poll_patch_sha256"
-verify_file_sha "Try Omarchy Darwin strchrnul compatibility patch" \
+verify_file_sha "Try SigmaOS Darwin strchrnul compatibility patch" \
   "$strchrnul_patch" "$strchrnul_patch_sha256"
-verify_file_sha "Try Omarchy USB exact-bus patch" \
+verify_file_sha "Try SigmaOS USB exact-bus patch" \
   "$usb_exact_bus_patch" "$usb_exact_bus_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa minimum guest size patch" \
+verify_file_sha "Try SigmaOS Cocoa minimum guest size patch" \
   "$minimum_guest_size_patch" "$minimum_guest_size_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa App Nap patch" \
+verify_file_sha "Try SigmaOS Cocoa App Nap patch" \
   "$no_app_nap_patch" "$no_app_nap_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa notch patch" \
+verify_file_sha "Try SigmaOS Cocoa notch patch" \
   "$notch_patch" "$notch_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa multi-display patch" \
+verify_file_sha "Try SigmaOS Cocoa multi-display patch" \
   "$multi_display_patch" "$multi_display_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa guest-layout patch" \
+verify_file_sha "Try SigmaOS Cocoa guest-layout patch" \
   "$guest_layout_patch" "$guest_layout_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa host-shortcuts patch" \
+verify_file_sha "Try SigmaOS Cocoa host-shortcuts patch" \
   "$host_shortcuts_patch" "$host_shortcuts_patch_sha256"
-verify_file_sha "Try Omarchy Cocoa release-key patch" \
+verify_file_sha "Try SigmaOS Cocoa release-key patch" \
   "$release_key_patch" "$release_key_patch_sha256"
-verify_file_sha "Try Omarchy HDA no-catch-up pacing patch" \
+verify_file_sha "Try SigmaOS HDA no-catch-up pacing patch" \
   "$hda_no_catch_up_patch" "$hda_no_catch_up_patch_sha256"
-verify_file_sha "Try Omarchy SDL audio capture-thread patch" \
+verify_file_sha "Try SigmaOS SDL audio capture-thread patch" \
   "$audio_capture_thread_patch" "$audio_capture_thread_patch_sha256"
-verify_file_sha "Try Omarchy SDL audio playback-thread patch" \
+verify_file_sha "Try SigmaOS SDL audio playback-thread patch" \
   "$audio_playback_thread_patch" "$audio_playback_thread_patch_sha256"
-verify_file_sha "Try Omarchy Darwin main-loop QoS patch" \
+verify_file_sha "Try SigmaOS Darwin main-loop QoS patch" \
   "$main_loop_qos_patch" "$main_loop_qos_patch_sha256"
 
 log "Applying the exact render, identity, display, immersive, pause-ownership, audio, folder, Darwin compatibility, memory reclaim, pinch, precise-scroll, ISO keyboard, USB exact-bus, minimum guest size, App Nap, audio pacing and threading, main-loop QoS, notch, Command-chord, touch-scroll, Korean Caps Lock, pointer modifier, multi-display, guest-layout, host-shortcuts, and release-key patches"
@@ -598,7 +598,7 @@ patch -d "$source_dir" -p1 -f -i "$reenable_patch"
 patch -d "$source_dir" -p1 -f -i "$host_keys_patch"
 patch -d "$source_dir" -p1 -f -i "$media_keys_patch"
 patch -d "$source_dir" -p1 -f -i "$pause_ownership_patch"
-verify_file_sha "Try Omarchy HDA full-ring recovery patch" \
+verify_file_sha "Try SigmaOS HDA full-ring recovery patch" \
   "$audio_recovery_patch" "$audio_recovery_patch_sha256"
 patch -d "$source_dir" -p1 -f -i "$audio_device_patch"
 patch -d "$source_dir" -p1 -f -i "$audio_recovery_patch"

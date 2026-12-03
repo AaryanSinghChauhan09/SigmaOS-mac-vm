@@ -1,0 +1,7 @@
+[Unit]
+Description=Redraw SigmaOS's clock after Try SigmaOS recovers guest time
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/try-sigmaos/clock-refresh --after-step
+TimeoutStartSec=90

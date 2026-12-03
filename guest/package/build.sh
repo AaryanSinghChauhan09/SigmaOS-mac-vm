@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Builds the try-omarchy pacman package with makepkg in the upstream builder
+# Builds the try-sigmaos pacman package with makepkg in the upstream builder
 # image (guest/factory/Containerfile).
 #
 #   guest/package/build.sh [--output DIR]
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 fail() {
-  echo "try-omarchy-package: $*" >&2
+  echo "try-sigmaos-package: $*" >&2
   exit 1
 }
 
@@ -32,7 +32,7 @@ mkdir -p "$output"
 output=$(cd "$output" && pwd)
 # GUEST_BUILDER_IMAGE names an already built builder image (CI restores one
 # from its cache); otherwise the Containerfile is built here.
-builder_image=${GUEST_BUILDER_IMAGE:-try-omarchy-guest-builder}
+builder_image=${GUEST_BUILDER_IMAGE:-try-sigmaos-guest-builder}
 [[ -n ${GUEST_BUILDER_IMAGE:-} ]] ||
   docker build --quiet --platform linux/arm64 -f "$repo_dir/guest/factory/Containerfile" -t "$builder_image" "$repo_dir" >/dev/null
 
@@ -43,10 +43,10 @@ builder_image=${GUEST_BUILDER_IMAGE:-try-omarchy-guest-builder}
 # GNU tar (a Linux builder) has no such option.
 tar_flags=(--no-xattrs)
 tar --version 2>/dev/null | grep -q 'GNU tar' || tar_flags+=(--no-mac-metadata)
-recipe=$(mktemp -d "${TMPDIR:-/tmp}/try-omarchy-package.XXXXXX")
+recipe=$(mktemp -d "${TMPDIR:-/tmp}/try-sigmaos-package.XXXXXX")
 trap 'rm -rf "$recipe"' EXIT
 (
-  cd "$package_dir/try-omarchy"
+  cd "$package_dir/try-sigmaos"
   git ls-files -z --cached --others --exclude-standard -- . |
     while IFS= read -r -d '' file; do if [[ -e $file ]]; then printf '%s\0' "$file"; fi; done |
     COPYFILE_DISABLE=1 tar -c "${tar_flags[@]}" --null -T - -f "$recipe/recipe.tar"
@@ -58,14 +58,14 @@ docker run --rm -i --platform linux/arm64 --entrypoint /bin/bash \
   -v "$output:/output" "$builder_image" -c '
     set -euo pipefail
     useradd -m builder
-    install -d -o builder /build/try-omarchy
-    tar -x -C /build/try-omarchy --no-same-owner
+    install -d -o builder /build/try-sigmaos
+    tar -x -C /build/try-sigmaos --no-same-owner
     chown -R builder /build
-    cd /build/try-omarchy
+    cd /build/try-sigmaos
     # libfakeroot reports "payload not recognized" for the xattr calls some
     # container filesystems make; the package contents are unaffected.
     runuser -u builder -- env PKGEXT=.pkg.tar.zst makepkg --nodeps --force --noconfirm 2>&1 | grep -v "libfakeroot internal error" >&2
-    rm -f /output/try-omarchy-*.pkg.tar.zst
-    install -m 0644 try-omarchy-*.pkg.tar.zst /output/
-    ls try-omarchy-*.pkg.tar.zst
+    rm -f /output/try-sigmaos-*.pkg.tar.zst
+    install -m 0644 try-sigmaos-*.pkg.tar.zst /output/
+    ls try-sigmaos-*.pkg.tar.zst
   ' <"$recipe/recipe.tar"

@@ -2,7 +2,7 @@
 #
 # Inside the guest builder image (privileged): prepares a new VM disk for the
 # end-to-end run before its first boot, the way run.sh's container adaptation
-# prepares the factory userland: Omarchy's first-boot setup takes fixed
+# prepares the factory userland: SigmaOS's first-boot setup takes fixed
 # answers (guest/tests/desktop/provision-seeded.sh), the checks sit at /ci and
 # /ci-run, and root accepts the run's SSH key. Nothing else changes.
 #
@@ -24,7 +24,7 @@ mkdir -p /target
 mount -o subvol=@,compress=zstd "$loop" /target
 mount -o subvol=@home,compress=zstd "$loop" /target/home
 
-[[ -f /target/var/lib/omarchy/provisioning/pending ]] || { echo "prepare-disk: the disk is already set up" >&2; exit 1; }
+[[ -f /target/var/lib/sigmaos/provisioning/pending ]] || { echo "prepare-disk: the disk is already set up" >&2; exit 1; }
 rm -rf /target/ci /target/ci-run
 cp -R "$inject/ci" /target/ci
 cp -R "$inject/ci-run" /target/ci-run
@@ -33,8 +33,8 @@ chmod 1777 /target/ci-run
 install -d -m 1777 /target/ci-run/screens
 install -d -m 0700 /target/root/.ssh
 install -m 0600 "$inject/authorized_keys" /target/root/.ssh/authorized_keys
-install -d /target/etc/systemd/system/omarchy-provision-owner.service.d
-cat >/target/etc/systemd/system/omarchy-provision-owner.service.d/90-ci-seeded.conf <<'EOF'
+install -d /target/etc/systemd/system/sigmaos-provision-owner.service.d
+cat >/target/etc/systemd/system/sigmaos-provision-owner.service.d/90-ci-seeded.conf <<'EOF'
 [Service]
 ExecStart=
 ExecStart=/ci/provision-seeded.sh

@@ -2,7 +2,7 @@
 #
 # Checks of the booted factory userland, as root inside the container: first-
 # boot provisioning finished, no system unit failed except those listed in
-# container-expected (hardware the container lacks), try-omarchy's units
+# container-expected (hardware the container lacks), try-sigmaos's units
 # behaved, nothing dumped core, and the network works.
 #
 # Prints one "ok", "FAIL" or "note" line per check.
@@ -21,40 +21,40 @@ expected_failure() { # unit -> reason, or nothing
 
 # --- provisioning ------------------------------------------------------------------
 if getent passwd "$CI_USER" >/dev/null; then ok "first-boot setup created $CI_USER"; else bad "first-boot setup created no user"; fi
-if [[ -e /var/lib/omarchy/provisioning/pending ]]; then bad "first-boot setup is still pending"
+if [[ -e /var/lib/sigmaos/provisioning/pending ]]; then bad "first-boot setup is still pending"
 else ok "first-boot setup finished (pending cleared)"; fi
-if grep -q 'first-boot setup complete' /var/log/omarchy-provision-owner.log 2>/dev/null; then
-  ok "Omarchy's provisioning log says setup completed"
+if grep -q 'first-boot setup complete' /var/log/sigmaos-provision-owner.log 2>/dev/null; then
+  ok "SigmaOS's provisioning log says setup completed"
 else
-  bad "Omarchy's provisioning log has no completion"
-  tail -15 /var/log/omarchy-provision-owner.log 2>/dev/null | sed 's/^/     /'
+  bad "SigmaOS's provisioning log has no completion"
+  tail -15 /var/log/sigmaos-provision-owner.log 2>/dev/null | sed 's/^/     /'
 fi
-if grep -q 'finalize-user failed' /var/log/omarchy-provision-owner.log 2>/dev/null; then
+if grep -q 'finalize-user failed' /var/log/sigmaos-provision-owner.log 2>/dev/null; then
   bad "user finalization failed during setup"
-  grep -iE 'error|fail' /var/log/omarchy-provision-owner.log | tail -10 | sed 's/^/     /'
+  grep -iE 'error|fail' /var/log/sigmaos-provision-owner.log | tail -10 | sed 's/^/     /'
 fi
-[[ $(hostname) == omarchy-ci ]] && ok "host name from setup" || bad "host name is $(hostname), not omarchy-ci"
+[[ $(hostname) == sigmaos-ci ]] && ok "host name from setup" || bad "host name is $(hostname), not sigmaos-ci"
 # Setup kept its preselected Same as macOS (provision-seeded.sh), so the guest
 # follows the zone the host settings carry.
 mac_zone=""
-read -r -a host 2>/dev/null </run/try-omarchy/cmdline || true
+read -r -a host 2>/dev/null </run/try-sigmaos/cmdline || true
 for token in ${host[@]+"${host[@]}"}; do
-  case $token in tryomarchy.timezone=*) mac_zone=${token#*=} ;; esac
+  case $token in trysigmaos.timezone=*) mac_zone=${token#*=} ;; esac
 done
 if [[ -n $mac_zone ]]; then
-  policy=$(jq -r '"\(.mode) \(.zone)"' /var/lib/try-omarchy/timezone.json 2>/dev/null)
+  policy=$(jq -r '"\(.mode) \(.zone)"' /var/lib/try-sigmaos/timezone.json 2>/dev/null)
   if [[ $policy == "auto $mac_zone" && $(readlink -f /etc/localtime) == "$(readlink -f "/usr/share/zoneinfo/$mac_zone")" ]]; then
     ok "setup's Same as macOS follows the Mac's zone ($mac_zone)"
   else
     bad "setup did not follow the Mac's zone $mac_zone: policy '$policy', /etc/localtime $(readlink /etc/localtime)"
   fi
 fi
-[[ -f /etc/sddm.conf.d/autologin.conf ]] && ok "the owner's autologin is kept (try-omarchy's drop-in)" ||
+[[ -f /etc/sddm.conf.d/autologin.conf ]] && ok "the owner's autologin is kept (try-sigmaos's drop-in)" ||
   bad "the owner's autologin was removed"
 
 # --- boot entries --------------------------------------------------------------------
 # The factory image is built under its own machine ID; once setup gives this
-# machine its entry, try-omarchy removes the build's, which Limine would boot
+# machine its entry, try-sigmaos removes the build's, which Limine would boot
 # first (factory-boot-entry).
 machine_id=$(cat /etc/machine-id 2>/dev/null)
 if [[ -f /boot/limine.conf ]]; then
@@ -62,7 +62,7 @@ if [[ -f /boot/limine.conf ]]; then
   ids=${ids% }
   dirs=$(find /boot -mindepth 1 -maxdepth 1 -type d -name '????????????????????????????????' ! -name "$machine_id" -printf '%f ' 2>/dev/null)
   if [[ $ids == "$machine_id" && -z $dirs ]]; then
-    ok "Limine has one Omarchy entry, this machine's"
+    ok "Limine has one SigmaOS entry, this machine's"
   elif [[ " $ids " != *" $machine_id "* ]] && systemd-detect-virt -cq; then
     note "Limine has no entry for this machine in a container (entries: ${ids:-none}); first-boot setup rebuilt none"
   else
@@ -83,14 +83,14 @@ while read -r unit _; do
   else
     bad "$unit failed"
     journalctl -b -u "$unit" --no-pager -n 8 -o cat 2>/dev/null | sed 's/^/     /'
-    # Omarchy's first-boot steps log their output there.
-    [[ $unit != omarchy-provision-* ]] || tail -15 /var/log/omarchy-install.log 2>/dev/null | sed 's/^/     install.log: /'
+    # SigmaOS's first-boot steps log their output there.
+    [[ $unit != sigmaos-provision-* ]] || tail -15 /var/log/sigmaos-install.log 2>/dev/null | sed 's/^/     install.log: /'
   fi
 done < <(systemctl list-units --failed --plain --no-legend 2>/dev/null)
 
 # One unit property, by name (systemctl show prints them in its own order).
 property() { systemctl show "$1" -p "$2" | sed "s/^$2=//"; }
-for unit in $(awk '$1 == "enable" { print $2 }' /usr/lib/systemd/system-preset/80-try-omarchy.preset); do
+for unit in $(awk '$1 == "enable" { print $2 }' /usr/lib/systemd/system-preset/80-try-sigmaos.preset); do
   active=$(property "$unit" ActiveState)
   result=$(property "$unit" Result)
   restarts=$(property "$unit" NRestarts)
@@ -110,24 +110,24 @@ for unit in $(awk '$1 == "enable" { print $2 }' /usr/lib/systemd/system-preset/8
 done
 
 [[ $(systemctl is-enabled systemd-timesyncd.service 2>/dev/null) == enabled ]] && ok "NTP is enabled" || bad "NTP is not enabled"
-version=$(pacman -Q try-omarchy 2>/dev/null | awk '{print $2}')
+version=$(pacman -Q try-sigmaos 2>/dev/null | awk '{print $2}')
 # A package offered the way the app offers its bundled one (the
-# tryomarchy.package credential and the package share) installs before login
+# trysigmaos.package credential and the package share) installs before login
 # when it is newer than the installed one.
 if [[ -n ${CI_OFFERED_VERSION:-} ]]; then
-  result=$(jq -r .result /var/lib/try-omarchy/package-install.json 2>/dev/null)
+  result=$(jq -r .result /var/lib/try-sigmaos/package-install.json 2>/dev/null)
   case $result in
     installed)
-      [[ $version == "$CI_OFFERED_VERSION" ]] && ok "the update path installed the offered try-omarchy $version before login" ||
-        bad "the update path reported an install, but try-omarchy $version is installed, not $CI_OFFERED_VERSION" ;;
-    current) note "the offered try-omarchy $CI_OFFERED_VERSION is not newer than the factory's $version" ;;
-    *) bad "the update path did not install the offered package: $(cat /var/lib/try-omarchy/package-install.json 2>/dev/null || echo 'no result')" ;;
+      [[ $version == "$CI_OFFERED_VERSION" ]] && ok "the update path installed the offered try-sigmaos $version before login" ||
+        bad "the update path reported an install, but try-sigmaos $version is installed, not $CI_OFFERED_VERSION" ;;
+    current) note "the offered try-sigmaos $CI_OFFERED_VERSION is not newer than the factory's $version" ;;
+    *) bad "the update path did not install the offered package: $(cat /var/lib/try-sigmaos/package-install.json 2>/dev/null || echo 'no result')" ;;
   esac
 elif [[ -n ${CI_PACKAGE_VERSION:-} ]]; then
-  [[ $version == "$CI_PACKAGE_VERSION" ]] && ok "try-omarchy $version installed" ||
-    bad "try-omarchy $version installed, expected $CI_PACKAGE_VERSION"
+  [[ $version == "$CI_PACKAGE_VERSION" ]] && ok "try-sigmaos $version installed" ||
+    bad "try-sigmaos $version installed, expected $CI_PACKAGE_VERSION"
 else
-  note "try-omarchy $version installed"
+  note "try-sigmaos $version installed"
 fi
 
 dumps=$(coredumpctl list --no-pager --no-legend 2>/dev/null)
@@ -139,11 +139,11 @@ else
 fi
 
 # --- network -------------------------------------------------------------------------
-if curl -fsS --max-time 20 -o /dev/null https://pkgs.omarchy.org/edge/aarch64/omarchy.db; then
-  ok "the guest reaches Omarchy's package repository"
+if curl -fsS --max-time 20 -o /dev/null https://pkgs.sigmaos.org/edge/aarch64/sigmaos.db; then
+  ok "the guest reaches SigmaOS's package repository"
 else
-  bad "the guest cannot reach Omarchy's package repository"
+  bad "the guest cannot reach SigmaOS's package repository"
   { ip -br addr; ip route; resolvectl status 2>&1 | head -20; nmcli -t dev 2>&1; } | sed 's/^/     /'
 fi
-[[ $(systemctl is-active ufw.service 2>/dev/null) == active ]] && ok "Omarchy's firewall is active" ||
-  note "Omarchy's firewall is $(systemctl is-active ufw.service 2>/dev/null)"
+[[ $(systemctl is-active ufw.service 2>/dev/null) == active ]] && ok "SigmaOS's firewall is active" ||
+  note "SigmaOS's firewall is $(systemctl is-active ufw.service 2>/dev/null)"

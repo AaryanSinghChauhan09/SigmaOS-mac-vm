@@ -1,0 +1,16 @@
+[Unit]
+Description=Report Try SigmaOS guest versions to the Mac app
+ConditionPathExists=/dev/virtio-ports/dev.trysigmaos.guest
+After=try-sigmaos-package-install.service
+
+[Service]
+ExecStart=/usr/lib/try-sigmaos/guest-status
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

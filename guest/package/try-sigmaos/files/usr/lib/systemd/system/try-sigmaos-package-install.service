@@ -1,0 +1,16 @@
+[Unit]
+Description=Install the Try SigmaOS package offered by the Mac app
+# pacman takes one transaction at a time: SigmaOS's first-boot hardware setup
+# (which also makes the machine's keyring) installs packages too, so wait for it.
+After=local-fs.target network-online.target sigmaos-provision-hardware.service
+Before=display-manager.service sigmaos-provision-owner.service getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ImportCredential=trysigmaos.package
+ExecStart=/usr/lib/try-sigmaos/package-install
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target

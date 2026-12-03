@@ -1,0 +1,11 @@
+[Unit]
+Description=Start SSH when the Try SigmaOS launcher forwards it
+ConditionPathExists=/run/try-sigmaos/cmdline
+After=try-sigmaos-host-config.service network.target ufw.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/try-sigmaos/ssh-access
+
+[Install]
+WantedBy=multi-user.target

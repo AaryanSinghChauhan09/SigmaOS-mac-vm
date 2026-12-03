@@ -7,14 +7,14 @@
 # the progress and ready events, shutdown over QMP from the command and from
 # the end of input, the stored settings winning over the configuration, the
 # launcher's errors as stable codes, signals, bridged networking from the
-# configuration, the configured folder winning over Try Omarchy's choice, and
+# configuration, the configured folder winning over Try SigmaOS's choice, and
 # the configurations the run mode refuses. Needs no hypervisor and no network.
 
 set -euo pipefail
 macos_dir=$(cd "$(dirname "$0")/.." && pwd -P)
-helper="$macos_dir/.build/debug/omarchy-vm-helper"
+helper="$macos_dir/.build/debug/sigmaos-vm-helper"
 [[ -x $helper ]] || { echo 'run-mode.test: build the helper with swift build first' >&2; exit 1; }
-scratch=$(mktemp -d '/private/tmp/omarchy-run-mode.XXXXXX')
+scratch=$(mktemp -d '/private/tmp/sigmaos-run-mode.XXXXXX')
 trap 'rm -rf "$scratch"' EXIT
 
 PYTHONDONTWRITEBYTECODE=1 python3 - "$helper" "$scratch" <<'PY'
@@ -41,17 +41,17 @@ def fail(message):
 
 
 # The kit: the built helper, the launcher below, and a factory to download.
-kit = scratch / "TryOmarchyKit.bundle"
+kit = scratch / "TrySigmaOSKit.bundle"
 contents = kit / "Contents"
 for folder in ("MacOS", "Resources/scripts", "Resources/guest"):
     (contents / folder).mkdir(parents=True)
 (contents / "Info.plist").write_bytes(plistlib.dumps({
-    "CFBundleExecutable": "omarchy-vm-helper",
+    "CFBundleExecutable": "sigmaos-vm-helper",
     "CFBundlePackageType": "BNDL",
     "LSUIElement": True,
     "NSHighResolutionCapable": True,
 }))
-shutil.copy2(helper, contents / "MacOS/omarchy-vm-helper")
+shutil.copy2(helper, contents / "MacOS/sigmaos-vm-helper")
 
 image = os.urandom(3 << 20)
 image_sha = hashlib.sha256(image).hexdigest()
@@ -61,11 +61,11 @@ release.mkdir()
 part_bytes = 2 << 20
 parts = [image[offset:offset + part_bytes] for offset in range(0, len(image), part_bytes)]
 for index, data in enumerate(parts, 1):
-    (release / f"omarchy.img.zst.{index:03d}").write_bytes(data)
+    (release / f"sigmaos.img.zst.{index:03d}").write_bytes(data)
 (contents / "Resources/guest/factory.json").write_text(json.dumps({
     "format": 1, "kind": "upstream-shell-factory", "boot": "uefi-limine",
-    "disk": {"path": "omarchy.img", "bytes": 8 << 20, "sha256": identity},
-    "compressed": {"path": "omarchy.img.zst", "sha256": image_sha},
+    "disk": {"path": "sigmaos.img", "bytes": 8 << 20, "sha256": identity},
+    "compressed": {"path": "sigmaos.img.zst", "sha256": image_sha},
 }))
 
 
@@ -81,14 +81,14 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Release)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base_url = f"http://127.0.0.1:{server.server_address[1]}/"
 (contents / "Resources/guest/download.json").write_text(json.dumps({
-    "format": 1, "kind": "try-omarchy-factory-download", "identity": identity,
+    "format": 1, "kind": "try-sigmaos-factory-download", "identity": identity,
     "image": {"bytes": len(image), "sha256": image_sha},
-    "parts": [{"url": f"{base_url}omarchy.img.zst.{index:03d}", "bytes": len(data),
+    "parts": [{"url": f"{base_url}sigmaos.img.zst.{index:03d}", "bytes": len(data),
                "sha256": hashlib.sha256(data).hexdigest()} for index, data in enumerate(parts, 1)],
 }))
 
 # The launcher: it prepares the VM folder as run-qemu-gpu.sh does, reports its
-# phases, and serves QMP until Omarchy is asked to power down. FAKE_LAUNCHER
+# phases, and serves QMP until SigmaOS is asked to power down. FAKE_LAUNCHER
 # names a failure to report instead.
 launcher = contents / "Resources/scripts/run-qemu-gpu.sh"
 launcher.write_text("#!/usr/bin/env python3\n" + r'''
@@ -103,29 +103,29 @@ def say(line):
     print(f"[qemu-gpu] {line}", file=sys.stderr, flush=True)
 
 record({"environment": {key: value for key, value in os.environ.items()
-                        if key.startswith(("OMARCHY_", "TRYOMARCHY_"))}})
+                        if key.startswith(("SIGMAOS_", "TRYSIGMAOS_"))}})
 say("Launch phase: checking")
 failure = os.environ.get("FAKE_LAUNCHER", "")
 if failure:
     print(f"run-qemu-gpu: {failure}", file=sys.stderr, flush=True)
     sys.exit(1)
 
-root = Path(os.environ["OMARCHY_QEMU_GPU_STATE_ROOT"])
+root = Path(os.environ["SIGMAOS_QEMU_GPU_STATE_ROOT"])
 root.mkdir(mode=0o700, parents=True, exist_ok=True)
-marker = root / ".omarchy-qemu-storage"
+marker = root / ".sigmaos-qemu-storage"
 if not marker.exists():
-    marker.write_text("omarchy-qemu-storage-root-v1\n")
+    marker.write_text("sigmaos-qemu-storage-root-v1\n")
     marker.chmod(0o600)
 (root / "shell").mkdir(mode=0o700, exist_ok=True)
 disk = root / "shell/disk.img"
 if not disk.exists():
-    factory = Path(os.environ["OMARCHY_QEMU_GPU_FACTORY_IMAGE"])
+    factory = Path(os.environ["SIGMAOS_QEMU_GPU_FACTORY_IMAGE"])
     record({"factory": hashlib.sha256(factory.read_bytes()).hexdigest()})
     say("Launch phase: preparing")
     disk.write_bytes(b"\0" * 4096)
 
 token = "".join(random.choice(string.ascii_letters + string.digits) for _ in range(6))
-run = Path(f"/private/tmp/omarchy-qemu-gpu.{token}")
+run = Path(f"/private/tmp/sigmaos-qemu-gpu.{token}")
 run.mkdir(mode=0o700)
 signal.signal(signal.SIGTERM, lambda *_: (shutil.rmtree(run, ignore_errors=True), os._exit(143)))
 monitor = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -155,7 +155,7 @@ def accept():
 
 threading.Thread(target=accept, daemon=True).start()
 say("Launch phase: starting")
-say(f"Ready. QMP: /tmp/omarchy-qemu-gpu.{token}/qmp.sock")
+say(f"Ready. QMP: /tmp/sigmaos-qemu-gpu.{token}/qmp.sock")
 powered_down.wait()
 time.sleep(0.2)
 shutil.rmtree(run, ignore_errors=True)
@@ -169,8 +169,8 @@ base_environment = {
     key: os.environ[key] for key in ("PATH", "HOME", "TMPDIR", "USER", "LANG") if key in os.environ
 }
 base_environment.update({
-    "OMARCHY_QEMU_GPU_STATE_ROOT": str(vm),
-    "OMARCHY_VM_RUN_TEST_SKIP_PREFLIGHT": "1",
+    "SIGMAOS_QEMU_GPU_STATE_ROOT": str(vm),
+    "SIGMAOS_VM_RUN_TEST_SKIP_PREFLIGHT": "1",
     # Keeps the run mode's storage-location.json out of the person's
     # Application Support.
     "CFFIXED_USER_HOME": str(scratch / "home"),
@@ -182,7 +182,7 @@ base_environment.update({
 class RunMode:
     def __init__(self, configuration, **environment):
         self.process = subprocess.Popen(
-            [str(contents / "MacOS/omarchy-vm-helper"), "--run-vm"],
+            [str(contents / "MacOS/sigmaos-vm-helper"), "--run-vm"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env={**base_environment, **environment})
         self.events = queue.Queue()
@@ -260,7 +260,7 @@ configuration = {"version": 1, "productName": "Run Mode Test", "bridges": ["clip
                  "network": "shared", "memoryMiB": 4096, "cpus": 4}
 
 # A first start downloads the image, starts the launcher and reports it ready;
-# the shutdown command powers Omarchy down over QMP.
+# the shutdown command powers SigmaOS down over QMP.
 run = RunMode(configuration)
 run.until("ready")
 phases = run.phases()
@@ -277,18 +277,18 @@ if run.finish(0) != 0:
 entries = launcher_log()
 environment = entries[0]["environment"]
 expected = {
-    "OMARCHY_PRODUCT_NAME": "Run Mode Test",
-    "OMARCHY_QEMU_GPU_BRIDGES": "clipboard settings",
-    "OMARCHY_QEMU_GPU_MEMORY_MIB": "4096",
-    "OMARCHY_QEMU_GPU_CPUS": "4",
-    "OMARCHY_QEMU_GPU_STATE_ROOT": str(vm),
-    "OMARCHY_QEMU_GPU_IMMERSIVE": "1",
-    "OMARCHY_QEMU_GPU_DISPLAYS": "0",
+    "SIGMAOS_PRODUCT_NAME": "Run Mode Test",
+    "SIGMAOS_QEMU_GPU_BRIDGES": "clipboard settings",
+    "SIGMAOS_QEMU_GPU_MEMORY_MIB": "4096",
+    "SIGMAOS_QEMU_GPU_CPUS": "4",
+    "SIGMAOS_QEMU_GPU_STATE_ROOT": str(vm),
+    "SIGMAOS_QEMU_GPU_IMMERSIVE": "1",
+    "SIGMAOS_QEMU_GPU_DISPLAYS": "0",
 }
 for key, value in expected.items():
     if environment.get(key) != value:
         fail(f"the launcher got {key}={environment.get(key)!r}, not {value!r}")
-if "OMARCHY_QEMU_GPU_DRY_RUN" in environment or "OMARCHY_QEMU_GPU_INSPECT_ONLY" in environment:
+if "SIGMAOS_QEMU_GPU_DRY_RUN" in environment or "SIGMAOS_QEMU_GPU_INSPECT_ONLY" in environment:
     fail("the run mode passed the launcher's test settings on")
 if {"factory": image_sha} not in entries:
     fail(f"the launcher did not get the downloaded image: {entries}")
@@ -297,7 +297,7 @@ if {"qmp": "system_powerdown"} not in entries:
 
 # A second start finds the VM, so it downloads nothing, and takes the
 # settings stored in the VM's folder over the configuration's. The end of
-# input shuts Omarchy down too.
+# input shuts SigmaOS down too.
 settings = vm / "settings.json"
 settings.write_text(json.dumps({"schemaVersion": 1, "settings": {
     "fullscreenPreferences": {"schemaVersion": 1, "isImmersive": False, "usesNotch": True}}}))
@@ -311,7 +311,7 @@ if run.next()["event"] != "stopping":
     fail(f"the end of input did not report stopping; {run.diagnostics()}")
 run.finish(0)
 entries = launcher_log()
-if entries[0]["environment"].get("OMARCHY_QEMU_GPU_IMMERSIVE") != "0":
+if entries[0]["environment"].get("SIGMAOS_QEMU_GPU_IMMERSIVE") != "0":
     fail("the stored Immersive Mode setting did not reach the launcher")
 if {"qmp": "system_powerdown"} not in entries:
     fail(f"the end of input did not reach QMP: {entries}")
@@ -330,7 +330,7 @@ def stored_bridged_start(**environment):
     run.send("shutdown")
     run.until("exited")
     run.process.wait(timeout=10)
-    mode = launcher_log()[0]["environment"].get("OMARCHY_NETWORK_MODE")
+    mode = launcher_log()[0]["environment"].get("SIGMAOS_NETWORK_MODE")
     return notices, mode, run
 
 
@@ -342,9 +342,9 @@ if run.seen[0]["event"] != "notice" or "Run Mode Test" not in notices[0]["messag
 
 network = contents / "Resources/network"
 network.mkdir()
-(network / "launchd.plist").write_bytes(plistlib.dumps({"Label": "dev.tryomarchy.kit.network"}))
-(contents / "MacOS/omarchy-network-daemon").write_text("")
-client = network / "omarchy-network-client"
+(network / "launchd.plist").write_bytes(plistlib.dumps({"Label": "dev.trysigmaos.kit.network"}))
+(contents / "MacOS/sigmaos-network-daemon").write_text("")
+client = network / "sigmaos-network-client"
 client.write_text("""#!/bin/bash
 [[ $1 == check && $2 == */Contents/Resources ]] || exit 64
 echo "$2" >"$FAKE_NETWORK_CHECKED"
@@ -386,7 +386,7 @@ settings.unlink()
 
 # Bridged networking in the configuration, with nothing stored, uses the first
 # adapter the Networking settings list, which they select when none is chosen.
-supervisor = network / "omarchy-network-supervisor"
+supervisor = network / "sigmaos-network-supervisor"
 supervisor.write_text("#!/bin/bash\n[[ $1 == --interfaces ]] || exit 64\nprintf '%s\\n' $FAKE_INTERFACES\n")
 supervisor.chmod(0o755)
 bridged = {**configuration, "network": "bridged"}
@@ -396,9 +396,9 @@ run.send("shutdown")
 run.until("exited")
 run.process.wait(timeout=10)
 environment = launcher_log()[0]["environment"]
-if (environment.get("OMARCHY_NETWORK_MODE"), environment.get("OMARCHY_NETWORK_INTERFACE")) != ("bridged", "en7"):
-    fail(f"bridged from the configuration started {environment.get('OMARCHY_NETWORK_MODE')} on "
-         f"{environment.get('OMARCHY_NETWORK_INTERFACE')!r}, not on en7; {run.diagnostics()}")
+if (environment.get("SIGMAOS_NETWORK_MODE"), environment.get("SIGMAOS_NETWORK_INTERFACE")) != ("bridged", "en7"):
+    fail(f"bridged from the configuration started {environment.get('SIGMAOS_NETWORK_MODE')} on "
+         f"{environment.get('SIGMAOS_NETWORK_INTERFACE')!r}, not on en7; {run.diagnostics()}")
 run = RunMode(bridged, FAKE_NETWORK="approved", FAKE_NETWORK_CHECKED=str(checked), FAKE_INTERFACES="")
 event = run.next()
 if event["event"] != "error" or event["code"] != "bridged-network-unavailable":
@@ -407,7 +407,7 @@ run.finish(1)
 if launcher_log():
     fail("the launcher started with no adapter to bridge")
 
-# A first signal shuts Omarchy down and waits for it. Two signals, as
+# A first signal shuts SigmaOS down and waits for it. Two signals, as
 # VMRunClient.terminate() sends them, stop it at once, whether they arrive
 # together or apart.
 def wait_exited(run, within):
@@ -428,9 +428,9 @@ if run.next()["event"] != "stopping":
     fail(f"a signal did not report stopping; {run.diagnostics()}")
 time.sleep(2)
 if run.process.poll() is not None:
-    fail(f"one signal stopped Omarchy without waiting for it; {run.diagnostics()}")
+    fail(f"one signal stopped SigmaOS without waiting for it; {run.diagnostics()}")
 if {"qmp": "system_powerdown"} not in launcher_log():
-    fail("a signal did not ask Omarchy to shut down")
+    fail("a signal did not ask SigmaOS to shut down")
 run.process.send_signal(signal.SIGTERM)
 wait_exited(run, 5)
 
@@ -443,10 +443,10 @@ if run.next()["event"] != "stopping":
 wait_exited(run, 5)
 launcher_log()
 
-# A folder the configuration names is the VM, whatever folder Try Omarchy
+# A folder the configuration names is the VM, whatever folder Try SigmaOS
 # chose, even when that choice cannot be read. With no folder named, the choice
 # decides, and one that cannot be read stops the run.
-pointer_folder = scratch / "home/Library/Application Support/Try Omarchy"
+pointer_folder = scratch / "home/Library/Application Support/Try SigmaOS"
 pointer_folder.mkdir(mode=0o700, parents=True)
 pointer = pointer_folder / "storage-location.json"
 other = scratch / "chosen"
@@ -455,15 +455,15 @@ for permissions in (0o600, 0o644):
     pointer.write_text(json.dumps({"schemaVersion": 1, "settings": {"storageLocationPreferences": {
         "schemaVersion": 1, "containerPath": str(other)}}}))
     pointer.chmod(permissions)
-    run = RunMode(named, OMARCHY_QEMU_GPU_STATE_ROOT="")
+    run = RunMode(named, SIGMAOS_QEMU_GPU_STATE_ROOT="")
     run.until("ready")
     run.send("shutdown")
     run.until("exited")
     run.process.wait(timeout=10)
-    root = launcher_log()[0]["environment"].get("OMARCHY_QEMU_GPU_STATE_ROOT")
+    root = launcher_log()[0]["environment"].get("SIGMAOS_QEMU_GPU_STATE_ROOT")
     if root != str(vm) or other.exists():
         fail(f"a named folder with a {permissions:o} pointer started in {root!r}; {run.diagnostics()}")
-run = RunMode(configuration, OMARCHY_QEMU_GPU_STATE_ROOT="")
+run = RunMode(configuration, SIGMAOS_QEMU_GPU_STATE_ROOT="")
 event = run.next()
 if event["event"] != "error" or event["code"] != "storage-unavailable":
     fail(f"an unreadable pointer with no folder named gave {event}; {run.diagnostics()}")
@@ -474,8 +474,8 @@ pointer.unlink()
 
 # The launcher's own explanation becomes a stable error code.
 for explanation, code in [("this VM is already open", "vm-already-open"),
-                          ("the Omarchy VM requires an APFS volume; /Volumes/X is on exfat", "volume-not-apfs"),
-                          ("not enough free space for the Omarchy VM", "not-enough-space")]:
+                          ("the SigmaOS VM requires an APFS volume; /Volumes/X is on exfat", "volume-not-apfs"),
+                          ("not enough free space for the SigmaOS VM", "not-enough-space")]:
     run = RunMode(configuration, FAKE_LAUNCHER=explanation)
     while True:
         event = run.next()

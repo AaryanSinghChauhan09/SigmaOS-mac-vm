@@ -32,8 +32,8 @@ archive_name="qemu-$qemu_commit.tar.gz"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 archive="$scratch/$archive_name"
-# The runtime build keeps the same pinned archive in OMARCHY_DOWNLOAD_CACHE.
-download_cache=${OMARCHY_DOWNLOAD_CACHE:-}
+# The runtime build keeps the same pinned archive in SIGMAOS_DOWNLOAD_CACHE.
+download_cache=${SIGMAOS_DOWNLOAD_CACHE:-}
 if [[ -n $archive_cache && -f $archive_cache/$archive_name ]]; then
   cp "$archive_cache/$archive_name" "$archive"
 elif [[ -n $download_cache && -f $download_cache/$archive_name &&

@@ -23,9 +23,9 @@ assert_fails_with() {
     fail "failure did not contain [$expected]: $output"
 }
 
-test_root=$(mktemp -d /private/tmp/omarchy-runtime-relocation-test.XXXXXX)
+test_root=$(mktemp -d /private/tmp/sigmaos-runtime-relocation-test.XXXXXX)
 case "$test_root" in
-  /private/tmp/omarchy-runtime-relocation-test.??????) ;;
+  /private/tmp/sigmaos-runtime-relocation-test.??????) ;;
   *) fail "unexpected test root: $test_root" ;;
 esac
 cleanup() {
@@ -45,18 +45,18 @@ mkdir -p "$runtime/bin" "$runtime/lib" "$missing_runtime/bin" "$missing_runtime/
 
 clang -arch arm64 -mmacosx-version-min=15.0 -dynamiclib \
   -Wl,-headerpad_max_install_names \
-  -Wl,-install_name,/private/omarchy-build/libfixture.dylib \
+  -Wl,-install_name,/private/sigmaos-build/libfixture.dylib \
   -x c - -o "$runtime/lib/libfixture.dylib" <<'EOF'
-int omarchy_fixture_value(void) { return 42; }
+int sigmaos_fixture_value(void) { return 42; }
 EOF
 
 for output in "$runtime/bin/fixture" "$missing_runtime/bin/fixture"; do
   clang -arch arm64 -mmacosx-version-min=15.0 \
     -Wl,-headerpad_max_install_names \
-    -Wl,-rpath,/private/omarchy-build \
+    -Wl,-rpath,/private/sigmaos-build \
     "$runtime/lib/libfixture.dylib" -x c - -o "$output" <<'EOF'
-extern int omarchy_fixture_value(void);
-int main(void) { return omarchy_fixture_value() == 42 ? 0 : 1; }
+extern int sigmaos_fixture_value(void);
+int main(void) { return sigmaos_fixture_value() == 42 ? 0 : 1; }
 EOF
 done
 
@@ -74,7 +74,7 @@ codesign --force --sign - "$runtime/bin/fixture" >/dev/null
 dependencies=$(otool -L "$runtime/bin/fixture")
 [[ $dependencies == *'@executable_path/../lib/libfixture.dylib'* ]] || \
   fail "executable dependency was not relocated"
-[[ $dependencies != *'/private/omarchy-build/'* ]] || \
+[[ $dependencies != *'/private/sigmaos-build/'* ]] || \
   fail "executable retained its build-machine dependency"
 
 echo 'runtime relocation tests passed'

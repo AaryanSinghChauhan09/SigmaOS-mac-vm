@@ -22,20 +22,20 @@ qemu_arguments=$(sed -n '/^qemu_args=(/,/^)/p' "$launcher")
 [[ $qemu_arguments != *usb-host* ]] || {
   fail 'the default VM must not attach a host device'
 }
-[[ $(grep -c -- "-device 'qemu-xhci,id=omarchy-usb,streams=off'" <<<"$qemu_arguments") == 1 ]] || {
+[[ $(grep -c -- "-device 'qemu-xhci,id=sigmaos-usb,streams=off'" <<<"$qemu_arguments") == 1 ]] || {
   fail 'the default VM must add one xHCI controller without bulk streams'
 }
 
 # The opt-in adds exactly one host device, bound to the value of the
 # documented variable, to that controller.
-grep -Fxq 'usb_host_properties=${OMARCHY_QEMU_GPU_USB_HOST:-}' "$launcher" || {
-  fail 'the launcher must read the passthrough opt-in from OMARCHY_QEMU_GPU_USB_HOST'
+grep -Fxq 'usb_host_properties=${SIGMAOS_QEMU_GPU_USB_HOST:-}' "$launcher" || {
+  fail 'the launcher must read the passthrough opt-in from SIGMAOS_QEMU_GPU_USB_HOST'
 }
 [[ $(grep -c 'qemu-xhci' "$launcher") == 2 ]] || {
   fail 'the launcher must add the xHCI controller only once'
 }
 grep -Fxq \
-  '    -device "usb-host,bus=omarchy-usb.0,id=omarchy-usb-host,$usb_host_properties"' \
+  '    -device "usb-host,bus=sigmaos-usb.0,id=sigmaos-usb-host,$usb_host_properties"' \
   "$launcher" || {
   fail 'the opt-in must attach the host device to that controller'
 }
@@ -43,7 +43,7 @@ grep -Fxq \
 # An unvalidated value would smuggle arbitrary QEMU options onto the command
 # line, so the launcher rejects anything but usb-host properties.
 grep -Fq '^[a-z]+=[0-9A-Fa-fx.]+(,[a-z]+=[0-9A-Fa-fx.]+)*$' "$launcher" || {
-  fail 'the launcher must validate OMARCHY_QEMU_GPU_USB_HOST before using it'
+  fail 'the launcher must validate SIGMAOS_QEMU_GPU_USB_HOST before using it'
 }
 
 # The opt-in is useless unless the staged QEMU actually carries libusb.
@@ -73,7 +73,7 @@ grep -Fq 'hostbus out of range (exact bus 0 matching)' \
 
 # `open` hands the app the launchd environment, so the wrapper must forward the
 # opt-in explicitly or `make run` would silently ignore it.
-grep -Fxq '  usb_environment=(--env "OMARCHY_QEMU_GPU_USB_HOST=$OMARCHY_QEMU_GPU_USB_HOST")' \
+grep -Fxq '  usb_environment=(--env "SIGMAOS_QEMU_GPU_USB_HOST=$SIGMAOS_QEMU_GPU_USB_HOST")' \
   "$wrapper" || {
   fail 'the development wrapper must forward the passthrough opt-in'
 }

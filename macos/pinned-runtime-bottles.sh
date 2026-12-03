@@ -71,13 +71,13 @@ pinned_bottle_sha256() {
   shasum -a 256 "$1" | awk '{ print $1 }'
 }
 
-# OMARCHY_DOWNLOAD_CACHE (set by make) keeps pinned downloads between builds.
+# SIGMAOS_DOWNLOAD_CACHE (set by make) keeps pinned downloads between builds.
 # Every name is pinned, and a cached file stands in for a download only when
 # its SHA-256 matches the pin. Without the variable, every archive downloads.
 pinned_download_from_cache() { # expected_sha output
   local cached
-  [[ -n ${OMARCHY_DOWNLOAD_CACHE:-} ]] || return 1
-  cached="$OMARCHY_DOWNLOAD_CACHE/${2##*/}"
+  [[ -n ${SIGMAOS_DOWNLOAD_CACHE:-} ]] || return 1
+  cached="$SIGMAOS_DOWNLOAD_CACHE/${2##*/}"
   [[ -f $cached && ! -L $cached ]] || return 1
   [[ $(pinned_bottle_sha256 "$cached") == "$1" ]] || return 1
   install -m 0644 "$cached" "$2"
@@ -85,9 +85,9 @@ pinned_download_from_cache() { # expected_sha output
 
 pinned_download_to_cache() { # verified_output
   local cached
-  [[ -n ${OMARCHY_DOWNLOAD_CACHE:-} ]] || return 0
-  cached="$OMARCHY_DOWNLOAD_CACHE/${1##*/}"
-  mkdir -p "$OMARCHY_DOWNLOAD_CACHE" &&
+  [[ -n ${SIGMAOS_DOWNLOAD_CACHE:-} ]] || return 0
+  cached="$SIGMAOS_DOWNLOAD_CACHE/${1##*/}"
+  mkdir -p "$SIGMAOS_DOWNLOAD_CACHE" &&
     install -m 0644 "$1" "$cached.partial" &&
     mv -f "$cached.partial" "$cached" || true
 }

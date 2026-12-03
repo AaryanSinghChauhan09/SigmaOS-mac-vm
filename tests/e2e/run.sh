@@ -6,30 +6,30 @@
 #
 #   tests/e2e/run.sh [--app APP] [--launcher] [--factory DIR] [--package FILE] [--out DIR] [--keep] [--no-installs] [--prepare-only] [APP_COMMAND...]
 #
-# --app APP     the built app (default dist/app.noindex/Try Omarchy.app)
+# --app APP     the built app (default dist/app.noindex/Try SigmaOS.app)
 # --launcher    boot through the app's launch script instead of the helper's
 #               run mode (the VM session the app and the installer trial use)
 # --factory DIR boot this factory (guest/build.sh's output) instead of the app's;
 #               implies --launcher
-# --package FILE offer this try-omarchy package instead of the app's bundled one
+# --package FILE offer this try-sigmaos package instead of the app's bundled one
 #               (as the app offers it, through the guest's update service)
 # --out DIR     results, screenshots and logs (default .build/e2e/<time>)
 # --keep        keep the VM's storage folder afterwards
-# --no-installs skip installing apps from Omarchy's repositories (by default:
+# --no-installs skip installing apps from SigmaOS's repositories (by default:
 #               Ghostty, Kitty, 1Password, VS Code and Signal; CI_INSTALLS
 #               names others, see guest/tests/desktop/session-checks.sh)
 # --prepare-only create and prepare the VM, keep it and stop before its first boot
 #
 # The VM gets its own storage folder (never the app's), a free loopback port
 # for SSH and a test shared folder. Before its first boot the disk receives
-# fixed answers for Omarchy's first-boot form, the checks and a root SSH key
+# fixed answers for SigmaOS's first-boot form, the checks and a root SSH key
 # (prepare-disk.sh, in the guest builder image, so Docker must be running).
 # The VM's window opens on this Mac while the run lasts (about ten minutes).
-# The checks: guest/tests/desktop's system and session checks, plus Omarchy's
+# The checks: guest/tests/desktop's system and session checks, plus SigmaOS's
 # keybindings pressed on the VM's keyboard (qmp-keys.py), the Mac integrations
 # (vm-checks.sh), the clock after a paused VM continues (qmp-pause.py), the
 # shutdown and a second boot that keeps the user's files. In run mode, the
-# second boot ends the way an app quitting does: its input closes, Omarchy
+# second boot ends the way an app quitting does: its input closes, SigmaOS
 # shuts down and the run mode reports a clean exit.
 # Exits 1 when a check fails.
 
@@ -41,7 +41,7 @@ fail() {
 }
 
 repo=$(cd "$(dirname "$0")/../.." && pwd -P)
-app="$repo/dist/app.noindex/Try Omarchy.app"
+app="$repo/dist/app.noindex/Try SigmaOS.app"
 out=""
 keep=0
 installs=1
@@ -69,11 +69,11 @@ done
 app=$(cd "$app" && pwd -P)
 launcher="$app/Contents/Resources/scripts/run-qemu-gpu.sh"
 [[ -x $launcher ]] || fail "the app has no launcher"
-helper="$app/Contents/MacOS/omarchy-vm-helper"
+helper="$app/Contents/MacOS/sigmaos-vm-helper"
 [[ -x $helper ]] || fail "the app has no helper"
 command -v docker >/dev/null && docker info >/dev/null 2>&1 || fail "Docker must be running (the disk is prepared in the guest builder image)"
-docker image inspect try-omarchy-guest-builder >/dev/null 2>&1 ||
-  docker build --quiet --platform linux/arm64 -f "$repo/guest/factory/Containerfile" -t try-omarchy-guest-builder "$repo" >/dev/null
+docker image inspect try-sigmaos-guest-builder >/dev/null 2>&1 ||
+  docker build --quiet --platform linux/arm64 -f "$repo/guest/factory/Containerfile" -t try-sigmaos-guest-builder "$repo" >/dev/null
 
 stamp=$(date +%Y%m%d-%H%M%S)
 [[ -n $out ]] || out="$repo/.build/e2e/$stamp"
@@ -89,7 +89,7 @@ mkdir -p "$share" "$inject/ci" "$inject/ci-run"
 results="$out/results.txt"
 : >"$results"
 t0=$SECONDS
-user=omarchy-ci
+user=sigmaos-ci
 log() { printf '\n==> [%4ds] %s\n' "$((SECONDS - t0))" "$*"; }
 record() { tee -a "$results"; }
 pass() { echo "ok   $*" | record; }
@@ -112,7 +112,7 @@ cleanup() {
 trap cleanup EXIT
 
 # --- the run's identity ---------------------------------------------------------------------
-ssh-keygen -q -t ed25519 -N '' -C omarchy-e2e -f "$work/ssh-key"
+ssh-keygen -q -t ed25519 -N '' -C sigmaos-e2e -f "$work/ssh-key"
 cp "$work/ssh-key.pub" "$inject/authorized_keys"
 port=$(/usr/bin/python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 password="e2e-$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')"
@@ -130,20 +130,20 @@ ssh_options=(-i "$work/ssh-key" -p "$port" -o IdentitiesOnly=yes -o StrictHostKe
 guest() { ssh "${ssh_options[@]}" root@127.0.0.1 "$@"; }
 
 launch_env=(
-  OMARCHY_QEMU_GPU_STATE_ROOT="$state"
-  OMARCHY_QEMU_GPU_FACTORY_CACHE="$HOME/Library/Application Support/Try Omarchy/VM/v1/shell-factory"
-  OMARCHY_QEMU_GPU_PORT_FORWARDS="tcp:$port:22"
-  OMARCHY_QEMU_GPU_SHARED_FOLDER="$share"
-  OMARCHY_QEMU_GPU_IMMERSIVE=0
+  SIGMAOS_QEMU_GPU_STATE_ROOT="$state"
+  SIGMAOS_QEMU_GPU_FACTORY_CACHE="$HOME/Library/Application Support/Try SigmaOS/VM/v1/shell-factory"
+  SIGMAOS_QEMU_GPU_PORT_FORWARDS="tcp:$port:22"
+  SIGMAOS_QEMU_GPU_SHARED_FOLDER="$share"
+  SIGMAOS_QEMU_GPU_IMMERSIVE=0
 )
-[[ -z $package ]] || launch_env+=(OMARCHY_SHELL_INSTALL_PACKAGE="$package")
+[[ -z $package ]] || launch_env+=(SIGMAOS_SHELL_INSTALL_PACKAGE="$package")
 # The VM's size follows the launcher's own settings when they are set.
-for setting in OMARCHY_QEMU_GPU_MEMORY_MIB OMARCHY_QEMU_GPU_CPUS; do
+for setting in SIGMAOS_QEMU_GPU_MEMORY_MIB SIGMAOS_QEMU_GPU_CPUS; do
   [[ -z ${!setting:-} ]] || launch_env+=("$setting=${!setting}")
 done
 launcher_args=()
 [[ -z $factory ]] || launcher_args=("$factory")
-run_config=$(/usr/bin/python3 -c 'import json, sys; print(json.dumps({"version": 1, "productName": "Try Omarchy", "storageRoot": sys.argv[1], "bridges": ["clipboard", "authentication", "camera", "battery", "timezone"], "network": "shared"}))' "$state")
+run_config=$(/usr/bin/python3 -c 'import json, sys; print(json.dumps({"version": 1, "productName": "Try SigmaOS", "storageRoot": sys.argv[1], "bridges": ["clipboard", "authentication", "camera", "battery", "timezone"], "network": "shared"}))' "$state")
 launch() { # log
   if ((run_mode)); then
     # The run mode reads its configuration, then commands, until its input
@@ -169,7 +169,7 @@ wait_for_ssh() { # seconds
 }
 # --- a new VM, prepared before its first boot ------------------------------------------
 log "Creating the VM (the app's launcher, dry run)"
-env "${launch_env[@]}" OMARCHY_QEMU_GPU_DRY_RUN=1 "$launcher" ${launcher_args[@]+"${launcher_args[@]}"} >"$out/create.log" 2>&1 || {
+env "${launch_env[@]}" SIGMAOS_QEMU_GPU_DRY_RUN=1 "$launcher" ${launcher_args[@]+"${launcher_args[@]}"} >"$out/create.log" 2>&1 || {
   tail -20 "$out/create.log"
   fail "the launcher could not create the VM"
 }
@@ -178,7 +178,7 @@ disk="$state/shell/disk.img"
 log "Preparing the first boot (fixed setup answers, checks, SSH key)"
 docker run --rm --privileged --platform linux/arm64 --entrypoint /bin/bash \
   -v "$state/shell:/vm" -v "$inject:/inject:ro" -v "$repo/tests/e2e:/e2e:ro" \
-  try-omarchy-guest-builder /e2e/prepare-disk.sh /vm/disk.img /inject
+  try-sigmaos-guest-builder /e2e/prepare-disk.sh /vm/disk.img /inject
 
 if ((prepare_only)); then
   echo "e2e: prepared; launch it with: env ${launch_env[*]} \"$launcher\""
@@ -195,7 +195,7 @@ pass "first boot and setup finished in $((SECONDS - boot_start)) s ($(guest syst
 if ((run_mode)); then
   grep -q '"event":"ready"' "$out/launch-1.log.events" && pass "the run mode reports the VM ready" ||
     miss "the run mode did not report the VM ready"
-  guest test -e /dev/virtio-ports/dev.tryomarchy.settings && pass "the run mode offers the settings port" ||
+  guest test -e /dev/virtio-ports/dev.trysigmaos.settings && pass "the run mode offers the settings port" ||
     miss "the run mode left the settings port out"
 fi
 guest 'cat >/etc/sudoers.d/zz-e2e && chmod 440 /etc/sudoers.d/zz-e2e' <<<"$user ALL=(ALL) NOPASSWD: ALL"
@@ -209,7 +209,7 @@ installs_list=${CI_INSTALLS-ghostty kitty 1password vscode signal}
 quoted=""
 for app in "$@"; do quoted="$quoted $(printf '%q' "$app")"; done
 guest "runuser -u $user -- env XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus CI_INSTALLS='$installs_list' /ci/session-checks.sh$quoted" 2>&1 | record
-# Omarchy's keybindings, pressed on the VM's keyboard through QEMU (the path a
+# SigmaOS's keybindings, pressed on the VM's keyboard through QEMU (the path a
 # Mac keyboard takes), which the session checks cannot do from inside.
 log "Keybindings on the VM's keyboard"
 qmp=$(sed -n 's/^\[qemu-gpu\] Ready\. QMP: //p' "$out/launch-1.log" | tail -1)
@@ -243,11 +243,11 @@ press meta_l+spc
 menu_open() { state menu; }
 menu_closed() { ! state menu; }
 if eventually 15 menu_open; then
-  pass "Super + Space opens Omarchy's menu"
+  pass "Super + Space opens SigmaOS's menu"
   press esc
-  eventually 15 menu_closed && pass "Escape closes Omarchy's menu" || miss "Escape did not close Omarchy's menu"
+  eventually 15 menu_closed && pass "Escape closes SigmaOS's menu" || miss "Escape did not close SigmaOS's menu"
 else
-  miss "Super + Space did not open Omarchy's menu"
+  miss "Super + Space did not open SigmaOS's menu"
 fi
 
 # After the session: the desktop bridges follow graphical-session.target.
@@ -257,7 +257,7 @@ guest /ci/vm-checks.sh "$user" "$mac_zone" "$share_token" 2>&1 | record
   miss "the Mac does not see the guest's file in the shared folder"
 # The app pauses QEMU across a Mac sleep and posts the wake after cont; the
 # paused guest's clock is behind until it reads its RTC.
-if /usr/bin/python3 "$repo/tests/e2e/qmp-pause.py" "$qmp" 30 && notifyutil -p dev.tryomarchy.host-wake; then
+if /usr/bin/python3 "$repo/tests/e2e/qmp-pause.py" "$qmp" 30 && notifyutil -p dev.trysigmaos.host-wake; then
   sleep 2
   behind=$(($(date +%s) - $(guest date +%s)))
   ((behind <= 1)) && pass "the guest clock recovers right after a Mac wake" ||
@@ -268,7 +268,7 @@ fi
 status_file="$state/shell/guest-status.json"
 if [[ -s $status_file ]]; then pass "the app receives guest status: $(tr -d '\n' <"$status_file" | cut -c1-140)"
 else miss "no guest status report at $status_file"; fi
-# Omarchy boots quiet, so the virtio console carries the getty, not kernel messages.
+# SigmaOS boots quiet, so the virtio console carries the getty, not kernel messages.
 [[ -s $state/shell/console.log ]] && pass "the guest's virtio console reaches console.log" || miss "console.log is empty"
 guest 'tar -C /ci-run/screens -cf - .' | tar -C "$out/screens" -xf - 2>/dev/null || true
 guest journalctl -b --no-pager >"$out/journal-1.txt" 2>&1 || true
@@ -290,7 +290,7 @@ guest systemctl is-system-running --wait >/dev/null 2>&1 || true
 pass "second boot in $((SECONDS - boot_start)) s ($(guest systemctl is-system-running 2>/dev/null))"
 [[ $(guest "cat /home/$user/e2e-marker" 2>/dev/null) == "$share_token" ]] && pass "the user's files survive a shutdown" ||
   miss "the user's files did not survive the shutdown"
-guest test -e /var/lib/omarchy/provisioning/pending && miss "first-boot setup is pending again" || pass "first-boot setup does not run again"
+guest test -e /var/lib/sigmaos/provisioning/pending && miss "first-boot setup is pending again" || pass "first-boot setup does not run again"
 hypr() { guest "ls /run/user/$uid/hypr/*/.socket.sock" >/dev/null 2>&1; }
 for _ in $(seq 1 90); do hypr && break; sleep 1; done
 hypr && pass "the desktop starts again on the second boot ($((SECONDS - boot_start)) s)" || miss "no desktop on the second boot"
@@ -306,7 +306,7 @@ if ((run_mode)); then
     wait "$launcher_pid" 2>/dev/null || true
     launcher_pid=""
     tail -2 "$out/launch-2.log.events" | tr -d '\n' | grep -q '"event":"stopping".*"event":"exited","status":0' &&
-      pass "closing the run mode's input shuts Omarchy down cleanly" ||
+      pass "closing the run mode's input shuts SigmaOS down cleanly" ||
       miss "the run mode did not shut down cleanly: $(tail -2 "$out/launch-2.log.events" | tr -d '\n')"
   fi
 fi

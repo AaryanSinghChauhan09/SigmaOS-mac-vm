@@ -1,0 +1,13 @@
+[Unit]
+Description=Follow the Mac time zone until manually changed in SigmaOS
+ConditionPathExists=/dev/virtio-ports/dev.trysigmaos.timezone
+After=try-sigmaos-settings.service sigmaos-provision-owner.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/try-sigmaos-timezone
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

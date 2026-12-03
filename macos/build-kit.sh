@@ -7,8 +7,8 @@
 #
 #   macos/build-kit.sh --app APP --output DIR [--sign-identity IDENTITY] [--notarize-profile PROFILE]
 #
-# Writes DIR/TryOmarchyKit.bundle, DIR/TryOmarchyKit.zip, its digest
-# DIR/TryOmarchyKit.zip.sha256, and DIR/TryOmarchyKit.json, a copy of the
+# Writes DIR/TrySigmaOSKit.bundle, DIR/TrySigmaOSKit.zip, its digest
+# DIR/TrySigmaOSKit.zip.sha256, and DIR/TrySigmaOSKit.json, a copy of the
 # kit's manifest. Every Mach-O in the kit is signed with IDENTITY
 # (scripts/kit_signature.py). With PROFILE, a notarytool keychain profile, the
 # archive is notarized and rebuilt from the stapled kit, so the digest is of
@@ -48,16 +48,16 @@ app=$(cd "$app" && pwd -P)
 mkdir -p "$output"
 output=$(cd "$output" && pwd -P)
 
-kit_name=TryOmarchyKit.bundle
+kit_name=TrySigmaOSKit.bundle
 kit="$output/$kit_name"
-archive="$output/TryOmarchyKit.zip"
+archive="$output/TrySigmaOSKit.zip"
 contents="$kit/Contents"
 guest="$contents/Resources/guest"
 
-manifest="$output/TryOmarchyKit.json"
+manifest="$output/TrySigmaOSKit.json"
 rm -rf "$kit" "$archive" "$archive.sha256" "$manifest"
 ditto "$app" "$kit"
-rm -rf "$contents/_CodeSignature" "$contents/Library" "$contents/MacOS/omarchy-network-daemon"
+rm -rf "$contents/_CodeSignature" "$contents/Library" "$contents/MacOS/sigmaos-network-daemon"
 
 [[ -f $guest/download.json && ! -L $guest/download.json ]] ||
   fail "the app carries no factory download manifest; build it with --configuration production"
@@ -86,17 +86,17 @@ team=()
 # The kit's own networking service, so an app that embeds it never shares the
 # full app's registration. The daemon pins the client and payloads it is
 # built with, so they are signed before it, and nobody re-signs them after.
-network_service=dev.tryomarchy.kit.network
+network_service=dev.trysigmaos.kit.network
 network="$contents/Resources/network"
-network_daemon="$contents/MacOS/omarchy-network-daemon"
-network_build=$(mktemp -d /private/tmp/omarchy-kit-network.XXXXXX)
+network_daemon="$contents/MacOS/sigmaos-network-daemon"
+network_build=$(mktemp -d /private/tmp/sigmaos-kit-network.XXXXXX)
 trap 'rm -rf "$network_build"' EXIT
-OMARCHY_NETWORK_SERVICE_NAME=$network_service bash "$macos_dir/network-helper/build.sh" "$network_build"
-install -m 0755 "$network_build/omarchy-network-client" "$network/omarchy-network-client"
+SIGMAOS_NETWORK_SERVICE_NAME=$network_service bash "$macos_dir/network-helper/build.sh" "$network_build"
+install -m 0755 "$network_build/sigmaos-network-client" "$network/sigmaos-network-client"
 python3 "$repo_dir/scripts/kit_signature.py" sign --pinned --identity "$sign_identity" "$kit"
-OMARCHY_NETWORK_SERVICE_NAME=$network_service \
+SIGMAOS_NETWORK_SERVICE_NAME=$network_service \
   bash "$macos_dir/network-helper/build-daemon.sh" "$network_daemon" "$contents/Resources"
-python3 - "$macos_dir/network-helper/dev.tryomarchy.network.plist" "$network/launchd.plist" \
+python3 - "$macos_dir/network-helper/dev.trysigmaos.network.plist" "$network/launchd.plist" \
   "$network_service" "${network_daemon#"$kit/"}" <<'PYTHON'
 import plistlib, sys
 from pathlib import Path
@@ -110,7 +110,7 @@ python3 "$repo_dir/scripts/kit_signature.py" sign --identity "$sign_identity" "$
 python3 "$repo_dir/scripts/kit_signature.py" verify --signature-only ${team[@]+"${team[@]}"} "$kit"
 
 # The kit's launcher must accept the factory it describes.
-OMARCHY_QEMU_GPU_INSPECT_ONLY=1 "$contents/Resources/scripts/run-qemu-gpu.sh" >/dev/null ||
+SIGMAOS_QEMU_GPU_INSPECT_ONLY=1 "$contents/Resources/scripts/run-qemu-gpu.sh" >/dev/null ||
   fail "the kit's launcher rejects its factory"
 
 (cd "$output" && ditto -c -k --keepParent "$kit_name" "$archive")

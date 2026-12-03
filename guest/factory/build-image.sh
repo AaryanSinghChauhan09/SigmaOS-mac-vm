@@ -1,12 +1,12 @@
 #!/bin/bash
 #
-# Builds the upstream-shell factory disk: a stock generic-aarch64 Omarchy
-# install from pkgs.omarchy.org and Omarchy's SigmaOS ARM mirror, laid out
-# the way upstream's ISO installs a full disk (omarchy-iso configurator and
+# Builds the upstream-shell factory disk: a stock generic-aarch64 SigmaOS
+# install from pkgs.sigmaos.org and SigmaOS's SigmaOS ARM mirror, laid out
+# the way upstream's ISO installs a full disk (sigmaos-iso configurator and
 # orchestrator), with owner provisioning deferred to first boot.
 #
-#   GPT  p1  2 GiB  vfat  OMARCHY_EFI   /boot  Limine + UKIs
-#        p2  rest   btrfs omarchy       @ @home @log @pkg  (compress=zstd)
+#   GPT  p1  2 GiB  vfat  SIGMAOS_EFI   /boot  Limine + UKIs
+#        p2  rest   btrfs sigmaos       @ @home @log @pkg  (compress=zstd)
 #
 # The image-target manifest (platform=aarch64) defers hardware setup and the
 # pacman master key to the VM's first boot, as upstream's image builders do.
@@ -45,21 +45,21 @@ while (($#)); do
 done
 
 [[ -d $output && -d $work ]] || fail "--output and --work must be existing directories"
-[[ $channel == edge ]] || fail "aarch64 Omarchy is published on the edge channel only"
+[[ $channel == edge ]] || fail "aarch64 SigmaOS is published on the edge channel only"
 [[ $size_gib =~ ^[0-9]+$ ]] && ((size_gib >= 12)) || fail "--size-gib must be at least 12"
 for package in "${extra_packages[@]}"; do
   [[ -f $package && $package == *.pkg.tar.zst ]] || fail "not a package archive: $package"
 done
 [[ $(uname -m) == aarch64 ]] || fail "the builder must run on aarch64"
 
-kernel=linux-omarchy
-# The packages omarchy-channel-set installs for the channel. On aarch64 the
-# edge channel carries Omarchy's development line (the quattro branch, where
+kernel=linux-sigmaos
+# The packages sigmaos-channel-set installs for the channel. On aarch64 the
+# edge channel carries SigmaOS's development line (the quattro branch, where
 # the aarch64 platform support lives); the release packages there predate it.
-runtime_package=omarchy-dev
-settings_package=omarchy-settings-dev
-omarchy_repository="https://pkgs.omarchy.org/$channel/\$arch"
-arm_mirror='https://arm-mirror.omarchy.org/$arch/$repo'
+runtime_package=sigmaos-dev
+settings_package=sigmaos-settings-dev
+sigmaos_repository="https://pkgs.sigmaos.org/$channel/\$arch"
+arm_mirror='https://arm-mirror.sigmaos.org/$arch/$repo'
 esp_mib=2048
 
 # One build per work volume: a failed build keeps its state for inspection
@@ -115,8 +115,8 @@ SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 DisableSandbox
 
-[omarchy]
-Server = $omarchy_repository
+[sigmaos]
+Server = $sigmaos_repository
 
 [core]
 Server = $arm_mirror
@@ -132,14 +132,14 @@ Server = $arm_mirror
 EOF
 
 log "Refreshing the package databases"
-pacman-key --populate omarchy >/dev/null
+pacman-key --populate sigmaos >/dev/null
 pacman --config "$builder_conf" -Syy --noconfirm >/dev/null
-omarchy_db=/var/lib/pacman/sync/omarchy.db
-[[ -f $omarchy_db ]] || fail "the [omarchy] database did not download"
+sigmaos_db=/var/lib/pacman/sync/sigmaos.db
+[[ -f $sigmaos_db ]] || fail "the [sigmaos] database did not download"
 # Every database the factory installs from, so a release can tell whether
 # upstream moved since this build (scripts/factory-freshness.py --check).
 repositories='{}'
-for repository in omarchy core extra alarm aur; do
+for repository in sigmaos core extra alarm aur; do
   database=/var/lib/pacman/sync/$repository.db
   [[ -f $database ]] || fail "the [$repository] database did not download"
   repositories=$(jq -c --arg name "$repository" --arg sha "$(sha256sum "$database" | cut -d' ' -f1)" \
@@ -153,8 +153,8 @@ truncate -s "${size_gib}G" "$disk"
 # recognise the root partition.
 sfdisk --quiet "$disk" <<EOF
 label: gpt
-start=2048, size=$((esp_mib * 2048)), type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="OMARCHY_EFI"
-start=$((2048 + esp_mib * 2048)), type=B921B045-1DF0-41C3-AF44-4C6F280D3FAE, name="omarchy-root"
+start=2048, size=$((esp_mib * 2048)), type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="SIGMAOS_EFI"
+start=$((2048 + esp_mib * 2048)), type=B921B045-1DF0-41C3-AF44-4C6F280D3FAE, name="sigmaos-root"
 EOF
 
 partition_field() { # partition-number field
@@ -169,8 +169,8 @@ root_partuuid=$(partition_field 2 uuid | tr 'A-Z' 'a-z')
 esp_loop=$(losetup --find --show --offset $((esp_start * 512)) --sizelimit $((esp_size * 512)) "$disk")
 root_loop=$(losetup --find --show --offset $((root_start * 512)) --sizelimit $((root_size * 512)) "$disk")
 
-mkfs.vfat -F 32 -n OMARCHY_EFI "$esp_loop" >/dev/null
-mkfs.btrfs -q -L omarchy "$root_loop"
+mkfs.vfat -F 32 -n SIGMAOS_EFI "$esp_loop" >/dev/null
+mkfs.btrfs -q -L sigmaos "$root_loop"
 esp_uuid=$(blkid -s UUID -o value "$esp_loop")
 root_uuid=$(blkid -s UUID -o value "$root_loop")
 
@@ -201,7 +201,7 @@ done
 # and every VM makes its own on first boot (the image-target keyring request).
 install -d -m 0755 "$target/etc/pacman.d"
 pacman-key --gpgdir "$target/etc/pacman.d/gnupg" --init >/dev/null 2>&1
-pacman-key --gpgdir "$target/etc/pacman.d/gnupg" --populate archlinuxarm omarchy >/dev/null 2>&1
+pacman-key --gpgdir "$target/etc/pacman.d/gnupg" --populate archlinuxarm sigmaos >/dev/null 2>&1
 
 target_install() {
   pacstrap -C "$builder_conf" -G -M -c "$target" --needed "$@"
@@ -212,25 +212,25 @@ target_install base "$kernel" "$kernel-headers" mkinitcpio
 
 # A build-time identity for limine-entry-tool, which keys entries by machine
 # ID. Sealing empties it; owner provisioning rebuilds the entries for the VM's
-# own ID (omarchy-provision-owner limine_entries_stale).
+# own ID (sigmaos-provision-owner limine_entries_stale).
 systemd-machine-id-setup --root="$target" >/dev/null
 
-log "Installing the early Omarchy packages"
-# omarchy-iso orchestrator: EARLY_BOOTSTRAP_BASE_PACKAGES, the aarch64
-# keyring, the settings package, then LuaRocks before omarchy-nvim.
-target_install base-devel git limine efibootmgr omarchy-keyring archlinuxarm-keyring "$settings_package"
+log "Installing the early SigmaOS packages"
+# sigmaos-iso orchestrator: EARLY_BOOTSTRAP_BASE_PACKAGES, the aarch64
+# keyring, the settings package, then LuaRocks before sigmaos-nvim.
+target_install base-devel git limine efibootmgr sigmaos-keyring archlinuxarm-keyring "$settings_package"
 target_install lua51 luarocks
-target_install omarchy-nvim
+target_install sigmaos-nvim
 
-log "Installing Omarchy ($runtime_package)"
+log "Installing SigmaOS ($runtime_package)"
 target_install "$runtime_package"
 
-# The default set for the aarch64 platform, as omarchy-pkg-defaults composes
+# The default set for the aarch64 platform, as sigmaos-pkg-defaults composes
 # it. Names the repositories do not carry for aarch64 are recorded, not fatal,
 # like the Mac image builder's available_base.
-mapfile -t default_set < <(arch-chroot "$target" env OMARCHY_PATH=/usr/share/omarchy \
-  /usr/bin/omarchy-pkg-defaults aarch64)
-((${#default_set[@]} > 0)) || fail "omarchy-pkg-defaults returned no packages"
+mapfile -t default_set < <(arch-chroot "$target" env SIGMAOS_PATH=/usr/share/sigmaos \
+  /usr/bin/sigmaos-pkg-defaults aarch64)
+((${#default_set[@]} > 0)) || fail "sigmaos-pkg-defaults returned no packages"
 available=()
 unavailable=()
 for name in "${default_set[@]}"; do
@@ -267,22 +267,22 @@ log "Configuring Limine"
 install -d "$target/boot/EFI/BOOT" "$target/boot/EFI/limine"
 cp "$target/usr/share/limine/BOOTAA64.EFI" "$target/boot/EFI/BOOT/BOOTAA64.EFI"
 cp "$target/usr/share/limine/BOOTAA64.EFI" "$target/boot/EFI/limine/limine_aa64.efi"
-cat >"$target/etc/pacman.d/hooks/99-omarchy-limine.hook" <<'EOF'
+cat >"$target/etc/pacman.d/hooks/99-sigmaos-limine.hook" <<'EOF'
 [Trigger]
 Operation = Upgrade
 Type = Package
 Target = limine
 
 [Action]
-Description = Deploying Omarchy Limine after upgrade...
+Description = Deploying SigmaOS Limine after upgrade...
 When = PostTransaction
 Exec = /bin/sh -c "/usr/bin/cp /usr/share/limine/BOOTAA64.EFI /boot/EFI/limine/limine_aa64.efi && /usr/bin/cp /usr/share/limine/BOOTAA64.EFI /boot/EFI/BOOT/BOOTAA64.EFI"
 EOF
 
 # archinstall's kernel parameters for an unencrypted btrfs root.
 cmdline="root=PARTUUID=$root_partuuid zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
-limine_template=$target/usr/share/omarchy/default/limine
-[[ -f $limine_template/default.conf && -f $limine_template/limine.conf ]] || fail "omarchy ships no Limine templates"
+limine_template=$target/usr/share/sigmaos/default/limine
+[[ -f $limine_template/default.conf && -f $limine_template/limine.conf ]] || fail "sigmaos ships no Limine templates"
 sed -e "s|@@CMDLINE@@|$cmdline|" -e 's|^ESP_PATH=.*$|ESP_PATH="/boot"|' "$limine_template/default.conf" \
   >"$target/etc/default/limine"
 printf '%s\n' "$cmdline" >"$target/etc/kernel/cmdline" 2>/dev/null || {
@@ -290,7 +290,7 @@ printf '%s\n' "$cmdline" >"$target/etc/kernel/cmdline" 2>/dev/null || {
   printf '%s\n' "$cmdline" >"$target/etc/kernel/cmdline"
 }
 install -d "$target/etc/limine-entry-tool.d"
-cat >"$target/etc/limine-entry-tool.d/00-omarchy-console.conf" <<'EOF'
+cat >"$target/etc/limine-entry-tool.d/00-sigmaos-console.conf" <<'EOF'
 # aarch64: keep the console on the screen rather than the firmware's serial port.
 KERNEL_CMDLINE[default]+=" console=tty0 acpi=nospcr"
 EOF
@@ -307,43 +307,43 @@ EOF
 
 # Neutral placeholders the owner replaces on first boot (configurator dry-run
 # defaults for a deferred install).
-printf 'omarchy\n' >"$target/etc/hostname"
+printf 'sigmaos\n' >"$target/etc/hostname"
 sed -i 's/^#\(en_US.UTF-8 UTF-8\)/\1/' "$target/etc/locale.gen"
 arch-chroot "$target" locale-gen >/dev/null
 printf 'LANG=en_US.UTF-8\n' >"$target/etc/locale.conf"
 printf 'KEYMAP=us\nXKBLAYOUT=us\n' >"$target/etc/vconsole.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$target/etc/localtime"
 
-# --- Omarchy system setup --------------------------------------------------------
-log "Running omarchy-apply-system --defer-provisioning --first-install"
-install -d -m 0755 "$target/var/lib/omarchy" "$target/var/lib/omarchy/image"
-omarchy_db_sha256=$(sha256sum "$omarchy_db" | cut -d' ' -f1)
+# --- SigmaOS system setup --------------------------------------------------------
+log "Running sigmaos-apply-system --defer-provisioning --first-install"
+install -d -m 0755 "$target/var/lib/sigmaos" "$target/var/lib/sigmaos/image"
+sigmaos_db_sha256=$(sha256sum "$sigmaos_db" | cut -d' ' -f1)
 built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-printf 'format=1\nplatform=aarch64\nbuilder=try-omarchy-upstream\nchannel=%s\nchannel_db_sha256=%s\nbuilt=%s\n' \
-  "$channel" "$omarchy_db_sha256" "$built" >"$target/var/lib/omarchy/image/target"
-chmod 0644 "$target/var/lib/omarchy/image/target"
+printf 'format=1\nplatform=aarch64\nbuilder=try-sigmaos-upstream\nchannel=%s\nchannel_db_sha256=%s\nbuilt=%s\n' \
+  "$channel" "$sigmaos_db_sha256" "$built" >"$target/var/lib/sigmaos/image/target"
+chmod 0644 "$target/var/lib/sigmaos/image/target"
 
 # Inside the chroot only the install hook is worth deferring (orchestrator
 # TARGET_DEFERRED_BOOT_HOOKS).
 ln -sfn /dev/null "$target/etc/pacman.d/hooks/90-mkinitcpio-install.hook"
 cp "$builder_conf" "$target/etc/pacman.conf"
-sed -i "s|^CacheDir = .*|CacheDir = /var/cache/omarchy-build/|" "$target/etc/pacman.conf"
-install -d "$target/var/cache/omarchy-build"
-do_mount --bind "$cache" "$target/var/cache/omarchy-build"
+sed -i "s|^CacheDir = .*|CacheDir = /var/cache/sigmaos-build/|" "$target/etc/pacman.conf"
+install -d "$target/var/cache/sigmaos-build"
+do_mount --bind "$cache" "$target/var/cache/sigmaos-build"
 arch-chroot "$target" env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/bin HOME=/root TERM=dumb LANG=C.UTF-8 \
-  OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL=/usr/share/omarchy/install \
-  OMARCHY_INSTALL_LOG_FILE=/var/log/omarchy-install.log OMARCHY_LOG_TO_STDOUT=1 \
-  /usr/bin/omarchy-apply-system --defer-provisioning --first-install
-umount "$target/var/cache/omarchy-build"
+  SIGMAOS_PATH=/usr/share/sigmaos SIGMAOS_INSTALL=/usr/share/sigmaos/install \
+  SIGMAOS_INSTALL_LOG_FILE=/var/log/sigmaos-install.log SIGMAOS_LOG_TO_STDOUT=1 \
+  /usr/bin/sigmaos-apply-system --defer-provisioning --first-install
+umount "$target/var/cache/sigmaos-build"
 unset 'mounted[${#mounted[@]}-1]'
-rmdir "$target/var/cache/omarchy-build"
+rmdir "$target/var/cache/sigmaos-build"
 rm -f "$target/etc/pacman.d/hooks/90-mkinitcpio-install.hook"
 
-[[ -f $target/var/lib/omarchy/image/deferred-steps ]] || fail "apply-system deferred no hardware steps"
+[[ -f $target/var/lib/sigmaos/image/deferred-steps ]] || fail "apply-system deferred no hardware steps"
 
 # --- owner provisioning (orchestrator stage_provisioning_state) ------------------
 log "Arming first-boot owner provisioning"
-provisioning=$target/var/lib/omarchy/provisioning
+provisioning=$target/var/lib/sigmaos/provisioning
 install -d -m 0755 "$provisioning" "$provisioning/packages"
 node_index=$(curl -fsSL https://nodejs.org/dist/latest/SHASUMS256.txt)
 read -r node_sha node_file < <(awk '$2 ~ /^node-v[0-9.]+-linux-arm64\.tar\.gz$/ { print $1, $2; exit }' <<<"$node_index")
@@ -351,16 +351,16 @@ read -r node_sha node_file < <(awk '$2 ~ /^node-v[0-9.]+-linux-arm64\.tar\.gz$/ 
 curl -fsSL "https://nodejs.org/dist/latest/$node_file" -o "$provisioning/packages/$node_file"
 echo "$node_sha  $provisioning/packages/$node_file" | sha256sum -c --quiet -
 touch "$provisioning/pending"
-install -m 0644 "$target/usr/share/omarchy/install/provisioning/omarchy-provision-owner.service" \
-  "$target/etc/systemd/system/omarchy-provision-owner.service"
+install -m 0644 "$target/usr/share/sigmaos/install/provisioning/sigmaos-provision-owner.service" \
+  "$target/etc/systemd/system/sigmaos-provision-owner.service"
 install -d "$target/etc/systemd/system/multi-user.target.wants"
-ln -sfn /etc/systemd/system/omarchy-provision-owner.service \
-  "$target/etc/systemd/system/multi-user.target.wants/omarchy-provision-owner.service"
+ln -sfn /etc/systemd/system/sigmaos-provision-owner.service \
+  "$target/etc/systemd/system/multi-user.target.wants/sigmaos-provision-owner.service"
 
 # --- login and name resolution (orchestrator configure_login/dns) --------------
 install -d "$target/etc/sddm.conf.d"
-printf '[Theme]\nCurrent=omarchy\n\n[Users]\nRememberLastUser=true\nRememberLastSession=true\n' \
-  >"$target/etc/sddm.conf.d/99-omarchy-login.conf"
+printf '[Theme]\nCurrent=sigmaos\n\n[Users]\nRememberLastUser=true\nRememberLastSession=true\n' \
+  >"$target/etc/sddm.conf.d/99-sigmaos-login.conf"
 rm -f "$target/etc/sddm.conf.d/autologin.conf" "$target/etc/systemd/system/getty@tty1.service.d/autologin.conf"
 arch-chroot "$target" systemctl enable sddm.service >/dev/null 2>&1 || true
 
@@ -373,20 +373,20 @@ missing=()
 for module in $listed; do
   modinfo --basedir "$target" -k "$kernel_release" "$module" >/dev/null 2>&1 || missing+=("$module")
 done
-if [[ -f $target/etc/mkinitcpio.conf.d/90-try-omarchy-vm.conf && " ${missing[*]} " == *" virtio_gpu "* ]]; then
-  fail "the kernel lacks virtio_gpu, which try-omarchy loads in the initramfs for Plymouth"
+if [[ -f $target/etc/mkinitcpio.conf.d/90-try-sigmaos-vm.conf && " ${missing[*]} " == *" virtio_gpu "* ]]; then
+  fail "the kernel lacks virtio_gpu, which try-sigmaos loads in the initramfs for Plymouth"
 fi
 if ((${#missing[@]})); then
-  cat >"$target/etc/mkinitcpio.conf.d/zz-omarchy-absent-modules.conf" <<EOF
+  cat >"$target/etc/mkinitcpio.conf.d/zz-sigmaos-absent-modules.conf" <<EOF
 # Written by the image builder. The installed kernel has no such
 # modules, and mkinitcpio fails on a module it cannot find.
-_omarchy_absent=(${missing[*]})
-_omarchy_kept=()
-for _omarchy_module in "\${MODULES[@]}"; do
-  [[ " \${_omarchy_absent[*]} " == *" \$_omarchy_module "* ]] || _omarchy_kept+=("\$_omarchy_module")
+_sigmaos_absent=(${missing[*]})
+_sigmaos_kept=()
+for _sigmaos_module in "\${MODULES[@]}"; do
+  [[ " \${_sigmaos_absent[*]} " == *" \$_sigmaos_module "* ]] || _sigmaos_kept+=("\$_sigmaos_module")
 done
-MODULES=("\${_omarchy_kept[@]}")
-unset _omarchy_absent _omarchy_kept _omarchy_module
+MODULES=("\${_sigmaos_kept[@]}")
+unset _sigmaos_absent _sigmaos_kept _sigmaos_module
 EOF
 fi
 for hook in "${masked_hooks[@]}"; do
@@ -394,19 +394,19 @@ for hook in "${masked_hooks[@]}"; do
 done
 masked_hooks=()
 arch-chroot "$target" limine-update
-grep -q Omarchy "$target/boot/limine.conf" || fail "limine.conf has no Omarchy entry"
-# try-omarchy's limine-entry-tool drop-in adds the virtio console that the Mac
+grep -q SigmaOS "$target/boot/limine.conf" || fail "limine.conf has no SigmaOS entry"
+# try-sigmaos's limine-entry-tool drop-in adds the virtio console that the Mac
 # app keeps as console.log, and keeps Plymouth's splash beside it.
-if [[ -f $target/etc/limine-entry-tool.d/50-try-omarchy-console.conf ]]; then
-  grep -rqa 'console=hvc0' "$target/boot" || fail "the kernel image lacks try-omarchy's console=hvc0"
-  grep -rqa 'plymouth.ignore-serial-consoles' "$target/boot" || fail "the kernel image lacks try-omarchy's plymouth.ignore-serial-consoles"
+if [[ -f $target/etc/limine-entry-tool.d/50-try-sigmaos-console.conf ]]; then
+  grep -rqa 'console=hvc0' "$target/boot" || fail "the kernel image lacks try-sigmaos's console=hvc0"
+  grep -rqa 'plymouth.ignore-serial-consoles' "$target/boot" || fail "the kernel image lacks try-sigmaos's plymouth.ignore-serial-consoles"
 fi
 # The build's machine ID keys this entry, and a VM makes its own ID at first
-# boot. try-omarchy's factory-boot-entry removes the build's entry after
+# boot. try-sigmaos's factory-boot-entry removes the build's entry after
 # first-boot setup adds the VM's, and recognises only this layout: one
-# linux-omarchy entry booting the linux-omarchy UKI, or the vmlinuz and
+# linux-sigmaos entry booting the linux-sigmaos UKI, or the vmlinuz and
 # initramfs in the ID's directory, which holds nothing else.
-if [[ -x $target/usr/lib/try-omarchy/factory-boot-entry ]]; then
+if [[ -x $target/usr/lib/try-sigmaos/factory-boot-entry ]]; then
   build_id=$(cat "$target/etc/machine-id")
   conf=$target/boot/limine.conf
   [[ $(sed -n 's/^[[:space:]]*comment:[[:space:]]*machine-id=//p' "$conf" | cut -d' ' -f1) == "$build_id" ]] ||
@@ -418,27 +418,27 @@ if [[ -x $target/usr/lib/try-omarchy/factory-boot-entry ]]; then
     tolower($0) ~ ("^[[:space:]]*comment:[[:space:]]*machine-id=" id "([[:space:]]|$)") { mine = 1 }
     END { flush() }
   ' "$conf")
-  [[ $(sed -n 's|^[[:space:]]*//+\{0,1\}||p' <<<"$entry") == linux-omarchy ]] ||
-    fail "the build's boot entry holds more than linux-omarchy"
+  [[ $(sed -n 's|^[[:space:]]*//+\{0,1\}||p' <<<"$entry") == linux-sigmaos ]] ||
+    fail "the build's boot entry holds more than linux-sigmaos"
   paths=$(awk 'tolower($0) ~ /^[[:space:]]*[a-z_]*path[[:space:]]*:/ {
     key = tolower($0); sub(/^[[:space:]]*/, "", key); sub(/[[:space:]]*:.*/, "", key)
     value = substr($0, index($0, ":") + 1); sub(/^[[:space:]]*/, "", value); sub(/[[:space:]]+$/, "", value)
     print key " " value
   }' <<<"$entry")
-  [[ -n $paths ]] && ! grep -Ev "^[a-z_]*path boot\(\):/$build_id/linux-omarchy/(vmlinuz|initramfs)(#[0-9a-f]+)?$|^path boot\(\):/EFI/Linux/[A-Za-z0-9]+_linux-omarchy\.efi(#[0-9a-f]+)?$" <<<"$paths" ||
-    fail "the build's boot entry boots files other than linux-omarchy's"
+  [[ -n $paths ]] && ! grep -Ev "^[a-z_]*path boot\(\):/$build_id/linux-sigmaos/(vmlinuz|initramfs)(#[0-9a-f]+)?$|^path boot\(\):/EFI/Linux/[A-Za-z0-9]+_linux-sigmaos\.efi(#[0-9a-f]+)?$" <<<"$paths" ||
+    fail "the build's boot entry boots files other than linux-sigmaos's"
   if [[ -e $target/boot/$build_id ]]; then
-    ! find "$target/boot/$build_id" -mindepth 1 | grep -vxE "$target/boot/$build_id/linux-omarchy(/vmlinuz|/initramfs)?" ||
-      fail "/boot/$build_id holds more than linux-omarchy/vmlinuz and initramfs"
+    ! find "$target/boot/$build_id" -mindepth 1 | grep -vxE "$target/boot/$build_id/linux-sigmaos(/vmlinuz|/initramfs)?" ||
+      fail "/boot/$build_id holds more than linux-sigmaos/vmlinuz and initramfs"
   fi
 fi
 btrfs quota disable "$target" 2>/dev/null || true
 
 # --- installed configuration -----------------------------------------------------
 log "Writing the installed pacman configuration"
-templates=$target/usr/share/omarchy/default/pacman/aarch64
+templates=$target/usr/share/sigmaos/default/pacman/aarch64
 [[ -f $templates/pacman-$channel.conf && -f $templates/mirrorlist-$channel ]] ||
-  fail "omarchy ships no aarch64 $channel pacman template"
+  fail "sigmaos ships no aarch64 $channel pacman template"
 install -m 0644 "$templates/pacman-$channel.conf" "$target/etc/pacman.conf"
 install -m 0644 "$templates/mirrorlist-$channel" "$target/etc/pacman.d/mirrorlist"
 
@@ -452,7 +452,7 @@ if ((${#unavailable[@]})); then
 else
   : >"$state/unavailable.txt"
 fi
-omarchy_version=$(awk -v p="$runtime_package" '$1 == p { print $2 }' "$state/packages.txt")
+sigmaos_version=$(awk -v p="$runtime_package" '$1 == p { print $2 }' "$state/packages.txt")
 kernel_version=$(awk -v k="$kernel" '$1 == k { print $2 }' "$state/packages.txt")
 
 # --- seal ------------------------------------------------------------------------
@@ -461,11 +461,11 @@ log "Sealing the image"
 : >"$target/etc/machine-id"
 rm -f "$target/var/lib/systemd/random-seed" "$target"/etc/ssh/ssh_host_*
 rm -rf "$target/etc/pacman.d/gnupg"
-[[ -f $target/var/lib/omarchy/image/pacman-keyring ]] || fail "the image requests no first-boot pacman keyring"
+[[ -f $target/var/lib/sigmaos/image/pacman-keyring ]] || fail "the image requests no first-boot pacman keyring"
 find "$target/var/cache/pacman/pkg" -mindepth 1 -delete
 rm -rf "$target/root/.cache" "$target/var/tmp/"*
 
-# Omarchy's factory reset restores @factory (orchestrator create_factory_snapshot).
+# SigmaOS's factory reset restores @factory (orchestrator create_factory_snapshot).
 btrfs -q subvolume snapshot -r "$top/@" "$top/@factory"
 
 # Discard freed blocks (the package downloads and build churn) so the loop
@@ -486,7 +486,7 @@ esp_loop=""
 root_loop=""
 
 log "Compressing"
-image_name=omarchy-aarch64-$channel.img
+image_name=sigmaos-aarch64-$channel.img
 zstd -q -T0 -10 --rm "$disk" -o "$state/$image_name.zst"
 image_sha256=$(zstd -dc "$state/$image_name.zst" | sha256sum | cut -d' ' -f1)
 compressed_sha256=$(sha256sum "$state/$image_name.zst" | cut -d' ' -f1)
@@ -496,8 +496,8 @@ mv "$state/$image_name.zst" "$output/"
 mv "$state/packages.txt" "$output/packages.txt"
 mv "$state/unavailable.txt" "$output/unavailable.txt"
 jq -n \
-  --arg channel "$channel" --arg built "$built" --arg db "$omarchy_db_sha256" \
-  --arg omarchy "$omarchy_version" --arg kernel "$kernel_version" \
+  --arg channel "$channel" --arg built "$built" --arg db "$sigmaos_db_sha256" \
+  --arg sigmaos "$sigmaos_version" --arg kernel "$kernel_version" \
   --arg image "$image_name" --arg sha "$image_sha256" --argjson bytes "$image_bytes" \
   --arg compressed "$image_name.zst" --arg csha "$compressed_sha256" \
   --arg root_partuuid "$root_partuuid" --arg node "$node_file" --arg node_sha "$node_sha" \
@@ -508,9 +508,9 @@ jq -n \
     platform: "aarch64",
     channel: $channel,
     built: $built,
-    omarchy: $omarchy,
+    sigmaos: $sigmaos,
     kernel: $kernel,
-    omarchy_db_sha256: $db,
+    sigmaos_db_sha256: $db,
     repositories: $repositories,
     boot: "uefi-limine",
     root_partuuid: $root_partuuid,
@@ -519,4 +519,4 @@ jq -n \
     compressed: { path: $compressed, sha256: $csha }
   }' >"$output/factory.json"
 (cd "$output" && sha256sum "$image_name.zst" factory.json packages.txt unavailable.txt >SHA256SUMS)
-log "Factory image: $output/$image_name.zst (omarchy $omarchy_version, $kernel $kernel_version)"
+log "Factory image: $output/$image_name.zst (sigmaos $sigmaos_version, $kernel $kernel_version)"

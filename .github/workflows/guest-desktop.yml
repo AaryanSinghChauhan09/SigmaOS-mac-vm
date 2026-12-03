@@ -1,9 +1,9 @@
-# Nightly: a new factory disk from Omarchy's live repositories, checked the way
+# Nightly: a new factory disk from SigmaOS's live repositories, checked the way
 # a user meets it (guest/tests/desktop/run.sh) with every app the checks
-# install. It catches changes in Omarchy before users do, and its factory disk
+# install. It catches changes in SigmaOS before users do, and its factory disk
 # is what the next day's pull requests boot (ci.yml's Guest desktop job), so
 # only the newest one is kept in the cache. Run it by hand from the Actions tab
-# after a change to Omarchy that should not wait for the night.
+# after a change to SigmaOS that should not wait for the night.
 name: Guest desktop
 
 on:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Build the factory disk
         env:
-          GUEST_BUILDER_IMAGE: try-omarchy-guest-builder
+          GUEST_BUILDER_IMAGE: try-sigmaos-guest-builder
         run: |
           guest/tests/builder-image.sh "$RUNNER_TEMP/builder-image.tar.zst"
           guest/build.sh --output "$RUNNER_TEMP/factory"

@@ -32,7 +32,7 @@ build_dmg=0
 build_kit=0
 guest_dir=
 configuration=development
-sign_identity=${OMARCHY_CODESIGN_IDENTITY:-auto}
+sign_identity=${SIGMAOS_CODESIGN_IDENTITY:-auto}
 notarize_profile=
 factory_download_url=
 while (($#)); do
@@ -80,8 +80,8 @@ macos_dir=$(cd "$(dirname "$0")" && pwd)
 repo_dir=$(cd "$macos_dir/.." && pwd -P)
 case "$configuration" in
   development)
-    bundle_identifier=dev.tryomarchy.native.development
-    app_display_name='Try Omarchy Dev'
+    bundle_identifier=dev.trysigmaos.native.development
+    app_display_name='Try SigmaOS Dev'
     (( build_dmg == 0 )) || {
       echo 'build-app: --dmg requires --configuration production' >&2
       exit 1
@@ -89,8 +89,8 @@ case "$configuration" in
     sign_identity=$(python3 "$macos_dir/development-sign-identity.py" "$sign_identity")
     ;;
   production)
-    bundle_identifier=dev.tryomarchy.native
-    app_display_name='Try Omarchy'
+    bundle_identifier=dev.trysigmaos.native
+    app_display_name='Try SigmaOS'
     [[ $sign_identity != auto ]] || {
       echo 'build-app: production requires --sign-identity (use - for an explicit ad-hoc test build)' >&2
       exit 1
@@ -101,19 +101,19 @@ case "$configuration" in
         echo 'build-app: production downloads the factory from the release of HEAD'"'"'s vX.Y.Z tag; tag HEAD or pass --factory-download-url' >&2
         exit 1
       }
-      factory_download_url="https://github.com/omacom/try-omarchy/releases/download/$release_tag/"
+      factory_download_url="https://github.com/AaryanSinghChauhan09/try-sigmaos/releases/download/$release_tag/"
     fi
     ;;
   *) usage ;;
 esac
-helper="$macos_dir/.build/release/omarchy-vm-helper"
-legacy_app="$repo_dir/dist/Try Omarchy.app"
-app="$repo_dir/dist/app.noindex/Try Omarchy.app"
+helper="$macos_dir/.build/release/sigmaos-vm-helper"
+legacy_app="$repo_dir/dist/Try SigmaOS.app"
+app="$repo_dir/dist/app.noindex/Try SigmaOS.app"
 if [[ $configuration == production ]]; then
-  app="$repo_dir/dist/release.noindex/Try Omarchy.app"
+  app="$repo_dir/dist/release.noindex/Try SigmaOS.app"
 fi
 contents="$app/Contents"
-bundled_qemu="$contents/Resources/runtime/bin/Try Omarchy"
+bundled_qemu="$contents/Resources/runtime/bin/Try SigmaOS"
 module_cache="$macos_dir/.build/module-cache"
 runtime_source="$macos_dir/.build/qemu-gpu-runtime"
 guest_dir=${guest_dir:-"$repo_dir/dist/guest"}
@@ -121,12 +121,12 @@ firmware_source="$macos_dir/.build/firmware"
 dependency_bundler="$macos_dir/bundle-macho-dependencies.sh"
 compatibility_verifier="$macos_dir/verify-macos-compatibility.sh"
 package_dmg="$macos_dir/package-dmg.sh"
-app_icon_source="$macos_dir/OmarchyIcon.svg"
+app_icon_source="$macos_dir/SigmaOSIcon.svg"
 app_icon_renderer_source="$macos_dir/render-app-icon.swift"
 app_icon_packer="$macos_dir/pack-app-icon.py"
 icon_renderer="$macos_dir/.build/app-icon-renderer"
-iconset="$macos_dir/.build/TryOmarchy.iconset"
-generated_icon="$macos_dir/.build/TryOmarchy.icns"
+iconset="$macos_dir/.build/TrySigmaOS.iconset"
+generated_icon="$macos_dir/.build/TrySigmaOS.icns"
 
 [[ -d $runtime_source && ! -L $runtime_source ]] || {
   echo "build-app: missing staged QEMU runtime; run build-qemu-gpu-runtime.sh first" >&2
@@ -142,7 +142,7 @@ guest_dir=$(cd "$guest_dir" && pwd -P)
   echo "build-app: $guest_dir has no factory.json; run make guest" >&2
   exit 1
 }
-guest_packages=${OMARCHY_GUEST_PACKAGES:-"$guest_dir/packages"}
+guest_packages=${SIGMAOS_GUEST_PACKAGES:-"$guest_dir/packages"}
 [[ -f $firmware_source/edk2-aarch64-code.fd && -f $firmware_source/edk2-licenses.txt ]] || {
   echo "build-app: missing UEFI firmware; run make firmware" >&2
   exit 1
@@ -243,19 +243,19 @@ mkdir -p \
   "$contents/Resources/scripts"
 bash "$macos_dir/network-helper/build.sh" "$contents/Resources/network"
 mkdir -p "$contents/Library/LaunchDaemons"
-install -m 0644 "$macos_dir/network-helper/dev.tryomarchy.network.plist" "$contents/Library/LaunchDaemons/dev.tryomarchy.network.plist"
-python3 - "$contents/Library/LaunchDaemons/dev.tryomarchy.network.plist" <<'PYTHON'
+install -m 0644 "$macos_dir/network-helper/dev.trysigmaos.network.plist" "$contents/Library/LaunchDaemons/dev.trysigmaos.network.plist"
+python3 - "$contents/Library/LaunchDaemons/dev.trysigmaos.network.plist" <<'PYTHON'
 import os, plistlib, sys
 from pathlib import Path
 path = Path(sys.argv[1])
-service = os.environ.get("OMARCHY_NETWORK_SERVICE_NAME", "dev.tryomarchy.network")
+service = os.environ.get("SIGMAOS_NETWORK_SERVICE_NAME", "dev.trysigmaos.network")
 value = plistlib.loads(path.read_bytes())
 value["Label"] = service
 value["MachServices"] = {service: True}
 path.write_bytes(plistlib.dumps(value))
 PYTHON
 install -m 0644 "$macos_dir/network-helper/vendor/LICENSE" "$contents/Resources/network/LICENSE.socket_vmnet"
-install -m 0755 "$helper" "$contents/MacOS/omarchy-vm-helper"
+install -m 0755 "$helper" "$contents/MacOS/sigmaos-vm-helper"
 install -m 0644 "$macos_dir/Info.plist" "$contents/Info.plist"
 python3 - "$contents/Info.plist" "$bundle_identifier" "$app_display_name" <<'PYTHON'
 import plistlib, sys
@@ -270,7 +270,7 @@ python3 "$repo_dir/scripts/app_version.py" \
   --root "$repo_dir" --plist "$contents/Info.plist"
 install -m 0644 "$macos_dir/Credits.rtf" "$contents/Resources/Credits.rtf"
 install -m 0644 "$repo_dir/LICENSE" "$contents/Resources/LICENSE"
-install -m 0644 "$generated_icon" "$contents/Resources/TryOmarchy.icns"
+install -m 0644 "$generated_icon" "$contents/Resources/TrySigmaOS.icns"
 ditto "$runtime_source" "$contents/Resources/runtime"
 install -m 0755 "$macos_dir/run-qemu-gpu.sh" "$contents/Resources/scripts/run-qemu-gpu.sh"
 install -m 0644 "$macos_dir/qemu-port-forwarding.sh" \
@@ -297,13 +297,13 @@ for guest_resource in "${guest_resources[@]}"; do
   cp -c "$guest_dir/$guest_resource" "$contents/Resources/guest/$guest_resource"
   chmod 0644 "$contents/Resources/guest/$guest_resource"
 done
-# The try-omarchy package the launcher offers the guest on every boot.
+# The try-sigmaos package the launcher offers the guest on every boot.
 mkdir -p "$contents/Resources/guest-packages"
 shopt -s nullglob
-packages=("$guest_packages"/try-omarchy-*.pkg.tar.zst)
+packages=("$guest_packages"/try-sigmaos-*.pkg.tar.zst)
 shopt -u nullglob
 ((${#packages[@]} == 1)) || {
-  echo "build-app: expected exactly one try-omarchy package in $guest_packages" >&2
+  echo "build-app: expected exactly one try-sigmaos package in $guest_packages" >&2
   exit 1
 }
 install -m 0644 "${packages[0]}" "$contents/Resources/guest-packages/"
@@ -332,27 +332,27 @@ for library in "$contents/Resources/runtime/lib"/*.dylib; do
   codesign "${sign_options[@]}" "$library"
 done
 codesign "${sign_options[@]}" "$contents/Resources/runtime/bin/zstd"
-for network_binary in socket_vmnet omarchy-network-supervisor omarchy-network-client; do
+for network_binary in socket_vmnet sigmaos-network-supervisor sigmaos-network-client; do
   codesign "${sign_options[@]}" "$contents/Resources/network/$network_binary"
 done
 codesign "${qemu_sign_options[@]}" \
   --entitlements "$macos_dir/qemu-hvf.entitlements" \
   "$bundled_qemu"
 
-bash "$macos_dir/network-helper/build-daemon.sh" "$contents/MacOS/omarchy-network-daemon" "$contents/Resources"
-codesign "${sign_options[@]}" "$contents/MacOS/omarchy-network-daemon"
+bash "$macos_dir/network-helper/build-daemon.sh" "$contents/MacOS/sigmaos-network-daemon" "$contents/Resources"
+codesign "${sign_options[@]}" "$contents/MacOS/sigmaos-network-daemon"
 codesign "${app_sign_options[@]}" \
-  --entitlements "$macos_dir/omarchy-vm-helper.entitlements" \
-  "$contents/MacOS/omarchy-vm-helper"
+  --entitlements "$macos_dir/sigmaos-vm-helper.entitlements" \
+  "$contents/MacOS/sigmaos-vm-helper"
 
 # The launcher must accept the factory it ships with.
-OMARCHY_QEMU_GPU_INSPECT_ONLY=1 "$contents/Resources/scripts/run-qemu-gpu.sh" >/dev/null || {
+SIGMAOS_QEMU_GPU_INSPECT_ONLY=1 "$contents/Resources/scripts/run-qemu-gpu.sh" >/dev/null || {
   echo "build-app: the bundled launcher rejects the factory" >&2
   exit 1
 }
 
 codesign "${app_sign_options[@]}" \
-  --entitlements "$macos_dir/omarchy-vm-helper.entitlements" \
+  --entitlements "$macos_dir/sigmaos-vm-helper.entitlements" \
   "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 "$compatibility_verifier" "$app"
@@ -364,7 +364,7 @@ if (( build_kit )); then
   "$macos_dir/build-kit.sh" --app "$app" --output "$repo_dir/dist/kit.noindex" "${kit_options[@]}"
 fi
 if (( build_dmg )); then
-  dmg="$repo_dir/dist/TryOmarchy.dmg"
+  dmg="$repo_dir/dist/TrySigmaOS.dmg"
   rm -f "$dmg"
   package_options=()
   if [[ $sign_identity != - ]]; then

@@ -23,21 +23,21 @@ fail() {
 }
 [[ -d $output ]] || fail "no kit in $output; run make kit"
 output=$(cd "$output" && pwd -P)
-kit_name=TryOmarchyKit.bundle
+kit_name=TrySigmaOSKit.bundle
 kit="$output/$kit_name"
 contents="$kit/Contents"
 resources="$contents/Resources"
-archive="$output/TryOmarchyKit.zip"
-scratch=$(mktemp -d '/private/tmp/omarchy-kit-check.XXXXXX')
+archive="$output/TrySigmaOSKit.zip"
+scratch=$(mktemp -d '/private/tmp/sigmaos-kit-check.XXXXXX')
 trap 'rm -rf "$scratch"' EXIT
 
-for file in "$kit" "$archive" "$archive.sha256" "$output/TryOmarchyKit.json"; do
+for file in "$kit" "$archive" "$archive.sha256" "$output/TrySigmaOSKit.json"; do
   [[ -e $file && ! -L $file ]] || fail "missing ${file#"$output/"}"
 done
 
 # The archive is what an app downloads: its digest, and the same signed kit.
-(cd "$output" && /usr/bin/shasum -a 256 -c TryOmarchyKit.zip.sha256 >/dev/null) || fail "TryOmarchyKit.zip does not match its .sha256"
-[[ $(wc -l <"$archive.sha256") -eq 1 ]] || fail "TryOmarchyKit.zip.sha256 must name one file"
+(cd "$output" && /usr/bin/shasum -a 256 -c TrySigmaOSKit.zip.sha256 >/dev/null) || fail "TrySigmaOSKit.zip does not match its .sha256"
+[[ $(wc -l <"$archive.sha256") -eq 1 ]] || fail "TrySigmaOSKit.zip.sha256 must name one file"
 ditto -x -k "$archive" "$scratch/unpacked"
 [[ $(ls "$scratch/unpacked") == "$kit_name" && -d $scratch/unpacked/$kit_name ]] ||
   fail "the archive does not hold only $kit_name at its top"
@@ -53,46 +53,46 @@ case ${KIT_NOTARIZED:-} in
 esac
 python3 "$root/scripts/kit_signature.py" verify ${signature_options[@]+"${signature_options[@]}"} \
   "$scratch/unpacked/$kit_name" || fail "the archive's kit is not signed as one kit"
-"$scratch/unpacked/$kit_name/Contents/Resources/runtime/bin/Try Omarchy" --version >/dev/null ||
+"$scratch/unpacked/$kit_name/Contents/Resources/runtime/bin/Try SigmaOS" --version >/dev/null ||
   fail "the archive's QEMU does not start with its libraries"
 
 python3 -I -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb")) == {
-    "CFBundleExecutable": "omarchy-vm-helper", "CFBundlePackageType": "BNDL",
+    "CFBundleExecutable": "sigmaos-vm-helper", "CFBundlePackageType": "BNDL",
     "LSUIElement": True, "NSHighResolutionCapable": True}' "$contents/Info.plist" ||
   fail "the kit's Info.plist has more than its executable and presentation"
-[[ $(codesign -dv "$kit" 2>&1 | sed -n 's/^Identifier=//p') == dev.tryomarchy.kit ]] ||
-  fail "the kit is not signed as dev.tryomarchy.kit"
+[[ $(codesign -dv "$kit" 2>&1 | sed -n 's/^Identifier=//p') == dev.trysigmaos.kit ]] ||
+  fail "the kit is not signed as dev.trysigmaos.kit"
 
 python3 "$root/scripts/kit_manifest.py" --root "$root" --check "$resources/kit.json" >/dev/null || fail "kit.json is invalid"
-cmp -s "$resources/kit.json" "$output/TryOmarchyKit.json" || fail "TryOmarchyKit.json differs from the kit's kit.json"
+cmp -s "$resources/kit.json" "$output/TrySigmaOSKit.json" || fail "TrySigmaOSKit.json differs from the kit's kit.json"
 
 # The kit carries its networking daemon for the embedding app to register
 # under its own name, never a job of its own and never the full app's
 # service. The daemon pins the runtime beside it.
 [[ ! -e $contents/Library && -z $(find "$kit" -path '*LaunchDaemons*' -print -quit) ]] ||
   fail "the kit registers a launch daemon of its own"
-[[ $(ls "$contents/MacOS" | tr '\n' ' ') == 'omarchy-network-daemon omarchy-vm-helper ' ]] ||
+[[ $(ls "$contents/MacOS" | tr '\n' ' ') == 'sigmaos-network-daemon sigmaos-vm-helper ' ]] ||
   fail "the kit's MacOS folder holds more than the helper and the networking daemon"
 job="$resources/network/launchd.plist"
 service=$(/usr/bin/plutil -extract Label raw -o - "$job" 2>/dev/null) || fail "the kit has no networking job"
-[[ $service == dev.tryomarchy.kit.network ]] || fail "the kit's networking service is $service"
+[[ $service == dev.trysigmaos.kit.network ]] || fail "the kit's networking service is $service"
 python3 -I -c 'import plistlib, sys; job = plistlib.load(open(sys.argv[1], "rb"))
-assert job["MachServices"] == {job["Label"]: True} and job["BundleProgram"] == "Contents/MacOS/omarchy-network-daemon"' "$job" ||
+assert job["MachServices"] == {job["Label"]: True} and job["BundleProgram"] == "Contents/MacOS/sigmaos-network-daemon"' "$job" ||
   fail "the kit's networking job does not name its service and daemon"
-[[ $("$contents/MacOS/omarchy-network-daemon" check) == "$service" ]] || fail "the kit's networking daemon rejects its runtime"
-grep -aq "$service" "$resources/network/omarchy-network-client" &&
-  ! grep -aq 'dev[.]tryomarchy[.]network' "$resources/network/omarchy-network-client" ||
+[[ $("$contents/MacOS/sigmaos-network-daemon" check) == "$service" ]] || fail "the kit's networking daemon rejects its runtime"
+grep -aq "$service" "$resources/network/sigmaos-network-client" &&
+  ! grep -aq 'dev[.]trysigmaos[.]network' "$resources/network/sigmaos-network-client" ||
   fail "the kit's networking client does not ask for the kit's service"
 
-for file in runtime/bin/"Try Omarchy" runtime/bin/zstd scripts/run-qemu-gpu.sh firmware/edk2-aarch64-code.fd \
-  guest/factory.json guest/download.json guest/packages.txt guest/SHA256SUMS TryOmarchy.icns; do
+for file in runtime/bin/"Try SigmaOS" runtime/bin/zstd scripts/run-qemu-gpu.sh firmware/edk2-aarch64-code.fd \
+  guest/factory.json guest/download.json guest/packages.txt guest/SHA256SUMS TrySigmaOS.icns; do
   [[ -f $resources/$file && ! -L $resources/$file ]] || fail "the kit has no $file"
 done
 shopt -s nullglob
 packages=("$resources"/guest-packages/*)
 shopt -u nullglob
-((${#packages[@]} == 1)) && [[ ${packages[0]##*/} =~ ^try-omarchy-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst$ ]] ||
-  fail "the kit must carry exactly one try-omarchy package"
+((${#packages[@]} == 1)) && [[ ${packages[0]##*/} =~ ^try-sigmaos-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst$ ]] ||
+  fail "the kit must carry exactly one try-sigmaos package"
 
 # A kit downloads its image: the manifest names the factory's image, and the
 # image itself is not in the kit.
@@ -105,7 +105,7 @@ factory = json.loads((guest / "factory.json").read_text())
 download = json.loads((guest / "download.json").read_text())
 digest = re.compile(r"[0-9a-f]{64}")
 parts = download["parts"]
-assert download["format"] == 1 and download["kind"] == "try-omarchy-factory-download"
+assert download["format"] == 1 and download["kind"] == "try-sigmaos-factory-download"
 assert download["identity"] == factory["disk"]["sha256"]
 assert download["image"]["sha256"] == factory["compressed"]["sha256"]
 assert 1 <= len(parts) <= 64 and sum(part["bytes"] for part in parts) == download["image"]["bytes"]
@@ -118,15 +118,15 @@ PY
 
 # The launcher accepts the factory it describes (as build-kit.sh checks).
 expected=$(python3 -I -c 'import json, sys; disk = json.load(open(sys.argv[1]))["disk"]; print(disk["sha256"] + "\t" + str(disk["bytes"]))' "$resources/guest/factory.json")
-record=$(OMARCHY_QEMU_GPU_INSPECT_ONLY=1 "$resources/scripts/run-qemu-gpu.sh") || fail "the kit's launcher rejects its factory"
+record=$(SIGMAOS_QEMU_GPU_INSPECT_ONLY=1 "$resources/scripts/run-qemu-gpu.sh") || fail "the kit's launcher rejects its factory"
 [[ $record == "$expected" ]] || fail "the kit's launcher reports $record, not the factory's $expected"
 
 # The kit's own helper speaks the run-mode protocol and refuses what it
 # cannot run before it starts anything. Its input stays open, as an app's
 # does: the end of input means shut down.
 mkdir -p "$scratch/home"
-CFFIXED_USER_HOME="$scratch/home" OMARCHY_QEMU_GPU_STATE_ROOT="$scratch/vm" OMARCHY_VM_RUN_TEST_SKIP_PREFLIGHT=1 \
-  python3 -I - "$contents/MacOS/omarchy-vm-helper" <<'PY' || fail "the kit's run mode did not refuse what it cannot run"
+CFFIXED_USER_HOME="$scratch/home" SIGMAOS_QEMU_GPU_STATE_ROOT="$scratch/vm" SIGMAOS_VM_RUN_TEST_SKIP_PREFLIGHT=1 \
+  python3 -I - "$contents/MacOS/sigmaos-vm-helper" <<'PY' || fail "the kit's run mode did not refuse what it cannot run"
 import json, subprocess, sys
 for line, code, status in [
     ('{"version":1}', "invalid-configuration", 64),
