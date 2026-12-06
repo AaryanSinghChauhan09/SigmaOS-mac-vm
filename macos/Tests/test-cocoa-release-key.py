@@ -187,7 +187,7 @@ int main(void) {{
         expected = re.search(r"^release_key_patch_sha256=([a-f0-9]{64})$", builder, re.M)
         self.assertIsNotNone(expected)
         self.assertEqual(hashlib.sha256(PATCH.read_bytes()).hexdigest(), expected.group(1))
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa release-key patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa release-key patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.M)
         self.assertEqual(applied[-1], "release_key_patch")
 

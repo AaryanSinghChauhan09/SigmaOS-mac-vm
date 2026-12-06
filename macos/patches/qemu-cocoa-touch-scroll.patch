@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: forward trackpad scrolling as touchpad finger scrolling
 
 Applies after the pinch-zoom and precise-scroll patches. Precise scrolling

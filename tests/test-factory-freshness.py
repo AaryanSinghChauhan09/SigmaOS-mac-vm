@@ -41,15 +41,15 @@ class FactoryFreshnessTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.guest = self.root / "dist/guest"
         self.guest.mkdir(parents=True)
-        self.built_with = database({"omarchy-dev": "4.0.0.r1-1", "linux-omarchy": "7.2.8-11", "walker": "2.0-1"})
+        self.built_with = database({"sigmaos-dev": "4.0.0.r1-1", "linux-sigmaos": "7.2.8-11", "walker": "2.0-1"})
         (self.guest / "factory.json").write_text(json.dumps({
-            "built": BUILT.strftime("%Y-%m-%dT%H:%M:%SZ"), "omarchy": "4.0.0.r1-1", "kernel": "7.2.8-11",
-            "omarchy_db_sha256": hashlib.sha256(self.built_with).hexdigest()}))
-        (self.guest / "packages.txt").write_text("linux-omarchy 7.2.8-11\nomarchy-dev 4.0.0.r1-1\nwalker 2.0-1\n")
-        self.served = self.root / "omarchy.db"
+            "built": BUILT.strftime("%Y-%m-%dT%H:%M:%SZ"), "sigmaos": "4.0.0.r1-1", "kernel": "7.2.8-11",
+            "sigmaos_db_sha256": hashlib.sha256(self.built_with).hexdigest()}))
+        (self.guest / "packages.txt").write_text("linux-sigmaos 7.2.8-11\nsigmaos-dev 4.0.0.r1-1\nwalker 2.0-1\n")
+        self.served = self.root / "sigmaos.db"
 
     def report(self, served: bytes | None, after: timedelta) -> list[str]:
-        url = "file:///nonexistent/omarchy.db"
+        url = "file:///nonexistent/sigmaos.db"
         if served is not None:
             self.served.write_bytes(served)
             url = self.served.as_uri()
@@ -57,19 +57,19 @@ class FactoryFreshnessTests(unittest.TestCase):
 
     def test_an_unchanged_upstream_is_up_to_date(self) -> None:
         lines = self.report(self.built_with, timedelta(hours=3))
-        self.assertEqual(lines, ["[factory] Up to date with Omarchy edge "
-                                 "(built 3 h ago; Omarchy 4.0.0.r1-1, kernel 7.2.8-11)."])
+        self.assertEqual(lines, ["[factory] Up to date with SigmaOS edge "
+                                 "(built 3 h ago; SigmaOS 4.0.0.r1-1, kernel 7.2.8-11)."])
 
     def test_a_move_an_hour_later_names_what_changed(self) -> None:
-        moved = database({"omarchy-dev": "4.0.0.r5-1", "linux-omarchy": "7.2.9-1", "walker": "2.0-1",
+        moved = database({"sigmaos-dev": "4.0.0.r5-1", "linux-sigmaos": "7.2.9-1", "walker": "2.0-1",
                           "not-installed": "9-1"})
         lines = self.report(moved, timedelta(hours=1, minutes=5))
         self.assertIn("moved since the factory was built 1 h 5 min ago: 2 installed packages newer upstream "
-                      "(omarchy-dev 4.0.0.r1-1 -> 4.0.0.r5-1, linux-omarchy 7.2.8-11 -> 7.2.9-1)", lines[0])
+                      "(sigmaos-dev 4.0.0.r1-1 -> 4.0.0.r5-1, linux-sigmaos 7.2.8-11 -> 7.2.9-1)", lines[0])
         self.assertIn("Run `make refresh`", lines[1])
 
     def test_an_index_change_without_new_installed_versions_says_so(self) -> None:
-        lines = self.report(database({"omarchy-dev": "4.0.0.r1-1", "linux-omarchy": "7.2.8-11",
+        lines = self.report(database({"sigmaos-dev": "4.0.0.r1-1", "linux-sigmaos": "7.2.8-11",
                                       "walker": "2.0-1", "new-tool": "1-1"}), timedelta(minutes=30))
         self.assertIn("no package the factory installed has a new version", lines[0])
 
@@ -77,7 +77,7 @@ class FactoryFreshnessTests(unittest.TestCase):
         recent = self.report(None, timedelta(days=2))
         self.assertEqual(len(recent), 1)
         self.assertIn("Built 2 d ago", recent[0])
-        self.assertIn("could not check Omarchy edge", recent[0])
+        self.assertIn("could not check SigmaOS edge", recent[0])
         stale = self.report(None, timedelta(days=8, hours=2))
         self.assertIn("Built 8 d 2 h ago", stale[0])
         self.assertIn("Run `make refresh`", stale[1])
@@ -100,7 +100,7 @@ class FactoryFreshnessTests(unittest.TestCase):
         (self.guest / "factory.json").write_text(json.dumps(factory))
 
     def test_check_passes_only_when_every_repository_and_node_match(self) -> None:
-        databases = {"omarchy": self.built_with, "core": b"core", "extra": b"extra"}
+        databases = {"sigmaos": self.built_with, "core": b"core", "extra": b"extra"}
         self.record(databases)
         urls, node = self.write_upstream(databases, "a" * 64)
         self.assertEqual([], freshness.check(self.root, urls, node, timeout=1))
@@ -112,15 +112,15 @@ class FactoryFreshnessTests(unittest.TestCase):
                          freshness.check(self.root, urls, node, timeout=1))
 
     def test_check_fails_closed_when_unrecorded_or_unreachable(self) -> None:
-        databases = {"omarchy": self.built_with}
+        databases = {"sigmaos": self.built_with}
         urls, node = self.write_upstream(databases, "a" * 64)
         # A factory built before repositories were recorded is rebuilt once.
-        self.assertIn("does not record the [omarchy] database",
+        self.assertIn("does not record the [sigmaos] database",
                       freshness.check(self.root, urls, node, timeout=1)[0])
         self.record(databases)
-        reasons = freshness.check(self.root, {"omarchy": "file:///nonexistent/omarchy.db"},
+        reasons = freshness.check(self.root, {"sigmaos": "file:///nonexistent/sigmaos.db"},
                                   "file:///nonexistent/SHASUMS256.txt", timeout=1)
-        self.assertTrue(reasons[0].startswith("could not check [omarchy]"), reasons)
+        self.assertTrue(reasons[0].startswith("could not check [sigmaos]"), reasons)
         self.assertTrue(reasons[1].startswith("could not check the latest Node.js release"), reasons)
         (self.guest / "factory.json").unlink()
         self.assertEqual(["no factory has been built"], freshness.check(self.root, urls, node, timeout=1))

@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "OmarchyVMHelper",
+    name: "SigmaOSVMHelper",
     platforms: [.macOS("15.0")],
     products: [
-        .executable(name: "omarchy-vm-helper", targets: ["OmarchyVMHelper"]),
-        .library(name: "TryOmarchyKitClient", targets: ["TryOmarchyKitClient"]),
+        .executable(name: "sigmaos-vm-helper", targets: ["SigmaOSVMHelper"]),
+        .library(name: "TrySigmaOSKitClient", targets: ["TrySigmaOSKitClient"]),
     ],
     targets: [
-        .target(name: "TryOmarchyKitClient", swiftSettings: [.swiftLanguageMode(.v6)]),
-        .executableTarget(name: "OmarchyVMHelper", dependencies: ["TryOmarchyKitClient"]),
-        .testTarget(name: "OmarchyVMHelperTests", dependencies: ["OmarchyVMHelper", "TryOmarchyKitClient"]),
+        .target(name: "TrySigmaOSKitClient", swiftSettings: [.swiftLanguageMode(.v6)]),
+        .executableTarget(name: "SigmaOSVMHelper", dependencies: ["TrySigmaOSKitClient"]),
+        .testTarget(name: "SigmaOSVMHelperTests", dependencies: ["SigmaOSVMHelper", "TrySigmaOSKitClient"]),
     ],
     swiftLanguageModes: [.v5]
 )

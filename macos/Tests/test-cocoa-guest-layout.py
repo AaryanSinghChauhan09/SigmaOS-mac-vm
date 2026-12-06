@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "macos/patches/qemu-cocoa-guest-layout.patch"
 BUILDER = ROOT / "macos/build-qemu-gpu-runtime.sh"
 LAUNCHER = ROOT / "macos/run-qemu-gpu.sh"
-REPORTER = ROOT / "guest/package/try-omarchy/files/usr/lib/try-omarchy/display-report"
+REPORTER = ROOT / "guest/package/try-sigmaos/files/usr/lib/try-sigmaos/display-report"
 
 
 def added() -> str:
@@ -34,17 +34,17 @@ class CocoaGuestLayoutTests(unittest.TestCase):
         expected = re.search(r"^guest_layout_patch_sha256=([a-f0-9]{64})$", builder, re.M)
         self.assertIsNotNone(expected)
         self.assertEqual(hashlib.sha256(PATCH.read_bytes()).hexdigest(), expected.group(1))
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa guest-layout patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa guest-layout patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.M)
         self.assertEqual(applied[-3:], ["guest_layout_patch", "host_shortcuts_patch", "release_key_patch"])
 
     def test_the_launcher_serves_the_port_qemu_reads(self) -> None:
         launcher = LAUNCHER.read_text(encoding="utf-8")
-        self.assertIn('-chardev "socket,id=omarchy-display-layout,path=$display_socket,server=on,wait=off"', launcher)
-        self.assertIn("nr=9,chardev=omarchy-display-layout,name=dev.tryomarchy.display", launcher)
-        self.assertIn("export TRYOMARCHY_DISPLAY_SOCKET=$display_socket", launcher)
-        self.assertIn('getenv("TRYOMARCHY_DISPLAY_SOCKET")', added())
-        self.assertIn("/dev/virtio-ports/dev.tryomarchy.display", REPORTER.read_text(encoding="utf-8"))
+        self.assertIn('-chardev "socket,id=sigmaos-display-layout,path=$display_socket,server=on,wait=off"', launcher)
+        self.assertIn("nr=9,chardev=sigmaos-display-layout,name=dev.trysigmaos.display", launcher)
+        self.assertIn("export TRYSIGMAOS_DISPLAY_SOCKET=$display_socket", launcher)
+        self.assertIn('getenv("TRYSIGMAOS_DISPLAY_SOCKET")', added())
+        self.assertIn("/dev/virtio-ports/dev.trysigmaos.display", REPORTER.read_text(encoding="utf-8"))
 
     def test_the_pointer_falls_back_to_the_macs_arrangement(self) -> None:
         code = added()

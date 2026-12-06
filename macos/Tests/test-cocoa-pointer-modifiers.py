@@ -161,7 +161,7 @@ class CocoaPointerModifierTests(unittest.TestCase):
         builder = BUILDER.read_text()
         digest = re.search(r"^pointer_modifiers_patch_sha256=([a-f0-9]{64})$", builder, re.M)
         self.assertEqual(hashlib.sha256(PATCH.read_bytes()).hexdigest(), digest[1])
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa pointer modifier patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa pointer modifier patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.M)
         base = max(applied.index(name) for name in ("command_chord_patch", "korean_caps_lock_patch"))
         self.assertGreater(applied.index("pointer_modifiers_patch"), base)

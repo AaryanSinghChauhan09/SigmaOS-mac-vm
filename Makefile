@@ -3,12 +3,12 @@ SHELL := /bin/bash
 override ROOT := $(realpath $(dir $(lastword $(MAKEFILE_LIST))))
 override DIST := $(ROOT)/dist
 override GUEST_DIST := $(DIST)/guest
-override APP := $(DIST)/app.noindex/Try Omarchy.app
+override APP := $(DIST)/app.noindex/Try SigmaOS.app
 override BUILD_CACHE := $(ROOT)/scripts/build-cache.py
 override BUILD_STATE := $(ROOT)/.build/state
 override DOWNLOAD_CACHE := $(ROOT)/.build/downloads
 RELEASE_SIGN_IDENTITY ?= Developer ID Application: Eduardo Martinez (RZC79MPD34)
-RELEASE_NOTARY_PROFILE ?= try-omarchy
+RELEASE_NOTARY_PROFILE ?= try-sigmaos
 VERSION ?=
 export VERSION RELEASE_SIGN_IDENTITY RELEASE_NOTARY_PROFILE
 DEVELOPMENT_SIGN_IDENTITY ?= auto
@@ -28,18 +28,18 @@ SHELL_TEST_TARGETS := $(addprefix test-shell-,$(SHELL_TESTS))
 
 help:
 	@printf '%s\n' \
-	  'Try Omarchy — native macOS build commands' \
+	  'Try SigmaOS — native macOS build commands' \
 	  '' \
 	  '  make doctor         Check the local toolchain' \
 	  '  make test           Run native and guest contract tests' \
 	  '  make test TEST_JOBS=1  Run test suites serially for debugging' \
-	  '  make test-upstream  Check the guest package against the current Omarchy (network)' \
+	  '  make test-upstream  Check the guest package against the current SigmaOS (network)' \
 	  '  make test-guest-install  Install, upgrade and remove the guest package (Docker, network)' \
 	  '  make test-kit       Check the kit make kit built (KIT_DIR=DIR checks another)' \
 	  '  make e2e            Boot a disposable VM in the app and check it end to end' \
 	  '  make build          Build only changed guest, runtime, and app inputs' \
-	  '  make build FORCE=1  Rebuild every component (the guest takes the newest Omarchy edge)' \
-	  '  make refresh        Rebuild the factory from the latest Omarchy edge, then build' \
+	  '  make build FORCE=1  Rebuild every component (the guest takes the newest SigmaOS edge)' \
+	  '  make refresh        Rebuild the factory from the latest SigmaOS edge, then build' \
 	  '  make run            Build the app from existing artifacts and open it' \
 	  '                      Automatically select a stable development certificate' \
 	  '  make run DEVELOPMENT_SIGN_IDENTITY="Apple Development: ..."' \
@@ -54,8 +54,8 @@ help:
 	  '  make publish KIT=1  Also attach the kit' \
 	  '' \
 	  'Component builds:' \
-	  '  make guest          Ensure dist/guest (try-omarchy package and factory disk) is current (Docker)' \
-	  '  make guest-package  Rebuild only the try-omarchy package; the next app build bundles it' \
+	  '  make guest          Ensure dist/guest (try-sigmaos package and factory disk) is current (Docker)' \
+	  '  make guest-package  Rebuild only the try-sigmaos package; the next app build bundles it' \
 	  '  make runtime        Ensure macos/.build/qemu-gpu-runtime is current' \
 	  '  make firmware       Stage the UEFI firmware from the pinned QEMU source' \
 	  '  make app            Ensure every artifact and the app are current' \
@@ -130,11 +130,11 @@ test-contracts:
 test-guest:
 	@PYTHONDONTWRITEBYTECODE=1 python3 "$(ROOT)/guest/package/tests/test_package.py"
 
-# The package's contracts with the Omarchy the factory installs today.
+# The package's contracts with the SigmaOS the factory installs today.
 test-upstream:
-	@rm -rf "$(ROOT)/.build/upstream-omarchy"
-	@"$(ROOT)/guest/tests/fetch-upstream.sh" "$(ROOT)/.build/upstream-omarchy"
-	@OMARCHY_UPSTREAM_ROOT="$(ROOT)/.build/upstream-omarchy" PYTHONDONTWRITEBYTECODE=1 \
+	@rm -rf "$(ROOT)/.build/upstream-sigmaos"
+	@"$(ROOT)/guest/tests/fetch-upstream.sh" "$(ROOT)/.build/upstream-sigmaos"
+	@SIGMAOS_UPSTREAM_ROOT="$(ROOT)/.build/upstream-sigmaos" PYTHONDONTWRITEBYTECODE=1 \
 	  python3 "$(ROOT)/guest/package/tests/test_upstream.py"
 
 # A built kit, as an embedding app receives it (tests/kit/check.sh). CI builds
@@ -149,7 +149,7 @@ e2e:
 	@"$(ROOT)/tests/e2e/run.sh" --app "$(APP)" $(E2E_ARGS)
 
 # The package installed, upgraded from BASE (default: the main branch) and
-# removed against Omarchy's live repositories, in the guest builder image.
+# removed against SigmaOS's live repositories, in the guest builder image.
 BASE ?= main
 test-guest-install:
 	@"$(ROOT)/guest/tests/package-check.sh" --base "$(BASE)" --cache "$(ROOT)/.build/pacman-cache"
@@ -166,30 +166,30 @@ $(SHELL_TEST_TARGETS): test-shell-%: test-swift
 # The package and the factory disk are cached separately: a package change
 # rebuilds the package in seconds, and the app delivers it to every VM.
 guest: guest-package
-	@OMARCHY_FORCE_BUILD="$(FORCE)" "$(BUILD_CACHE)" \
+	@SIGMAOS_FORCE_BUILD="$(FORCE)" "$(BUILD_CACHE)" \
 	  --root "$(ROOT)" --state-dir "$(BUILD_STATE)" guest -- \
 	  "$(ROOT)/guest/build.sh" --factory-only --output "$(GUEST_DIST)"
 
 guest-package:
-	@OMARCHY_FORCE_BUILD="$(FORCE)" "$(BUILD_CACHE)" \
+	@SIGMAOS_FORCE_BUILD="$(FORCE)" "$(BUILD_CACHE)" \
 	  --root "$(ROOT)" --state-dir "$(BUILD_STATE)" guest-package -- \
 	  "$(ROOT)/guest/package/build.sh" --output "$(GUEST_DIST)/packages"
 
 # Pinned downloads (QEMU and its dependencies' sources, Homebrew bottles) are
 # kept here between builds and checksum-verified on every use.
 runtime:
-	@OMARCHY_FORCE_BUILD="$(FORCE)" OMARCHY_DOWNLOAD_CACHE="$(DOWNLOAD_CACHE)" "$(BUILD_CACHE)" \
+	@SIGMAOS_FORCE_BUILD="$(FORCE)" SIGMAOS_DOWNLOAD_CACHE="$(DOWNLOAD_CACHE)" "$(BUILD_CACHE)" \
 	  --root "$(ROOT)" --state-dir "$(BUILD_STATE)" runtime -- \
 	  "$(ROOT)/macos/build-qemu-gpu-runtime.sh"
 
 firmware:
 	@[[ -f "$(ROOT)/macos/.build/firmware/edk2-aarch64-code.fd" && "$(FORCE)" != 1 ]] || \
-	  OMARCHY_DOWNLOAD_CACHE="$(DOWNLOAD_CACHE)" "$(ROOT)/macos/stage-uefi-firmware.sh"
+	  SIGMAOS_DOWNLOAD_CACHE="$(DOWNLOAD_CACHE)" "$(ROOT)/macos/stage-uefi-firmware.sh"
 
 app: guest runtime firmware
 	@identity=$$(python3 "$(ROOT)/macos/development-sign-identity.py" "$(DEVELOPMENT_SIGN_IDENTITY)") || exit 1; \
-	  OMARCHY_FORCE_BUILD="$(FORCE)" \
-	  OMARCHY_CODESIGN_IDENTITY="$$identity" \
+	  SIGMAOS_FORCE_BUILD="$(FORCE)" \
+	  SIGMAOS_CODESIGN_IDENTITY="$$identity" \
 	  "$(BUILD_CACHE)" \
 	  --root "$(ROOT)" --state-dir "$(BUILD_STATE)" app -- \
 	  "$(ROOT)/macos/build-app.sh" --guest-dir "$(GUEST_DIST)"
@@ -209,7 +209,7 @@ build: doctor app
 	@python3 "$(ROOT)/scripts/factory-freshness.py" --root "$(ROOT)"
 
 # The factory is cached by its inputs, not by upstream: rebuild it from what
-# Omarchy's edge repositories serve now.
+# SigmaOS's edge repositories serve now.
 refresh:
 	@$(MAKE) --no-print-directory guest FORCE=1
 	@$(MAKE) --no-print-directory build
@@ -267,24 +267,24 @@ clean:
 	@set -e; if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then \
 	  while IFS= read -r container; do \
 	    [[ -z "$$container" ]] || docker container rm "$$container" >/dev/null; \
-	  done < <(docker container ls -aq --filter ancestor=try-omarchy-guest-builder); \
+	  done < <(docker container ls -aq --filter ancestor=try-sigmaos-guest-builder); \
 	  while IFS= read -r volume; do \
 	    [[ -z "$$volume" ]] || docker volume rm "$$volume" >/dev/null; \
-	  done < <(docker volume ls -q --filter label=dev.tryomarchy.role=guest-work); \
+	  done < <(docker volume ls -q --filter label=dev.trysigmaos.role=guest-work); \
 	  while IFS= read -r volume; do \
 	    [[ -z "$$volume" ]] || docker volume rm "$$volume" >/dev/null; \
-	  done < <(docker volume ls -q --filter label=dev.tryomarchy.role=upstream-work); \
-	  docker image rm -f try-omarchy-guest-builder try-omarchy-upstream-builder >/dev/null 2>&1 || true; \
-	  echo 'Removed Try Omarchy Docker builder image and guest-work volumes.'; \
+	  done < <(docker volume ls -q --filter label=dev.trysigmaos.role=upstream-work); \
+	  docker image rm -f try-sigmaos-guest-builder try-sigmaos-upstream-builder >/dev/null 2>&1 || true; \
+	  echo 'Removed Try SigmaOS Docker builder image and guest-work volumes.'; \
 	else \
 	  echo 'Docker is unavailable; skipped project Docker cache cleanup.' >&2; \
 	fi
 
 clean-all:
 	@[[ "$$(uname -s)" == Darwin ]] || { echo 'error: make clean-all requires macOS' >&2; exit 1; }
-	@pgrep -f 'omarchy-[q]emu|omarchy-[d]mg|Try Omarchy[.]app/Contents/' >/dev/null 2>&1; status=$$?; \
+	@pgrep -f 'sigmaos-[q]emu|sigmaos-[d]mg|Try SigmaOS[.]app/Contents/' >/dev/null 2>&1; status=$$?; \
 	if (( status == 0 )); then \
-	  echo 'error: Try Omarchy or one of its build tools is running; close it before make clean-all' >&2; \
+	  echo 'error: Try SigmaOS or one of its build tools is running; close it before make clean-all' >&2; \
 	  exit 1; \
 	elif (( status != 1 )); then \
 	  echo 'error: could not safely inspect running processes' >&2; \
@@ -293,7 +293,7 @@ clean-all:
 	@confirmation=''; \
 	if ! { \
 	  printf '%s\n%s' \
-	    'This permanently deletes all Try Omarchy builds, caches, VM disks, and app state.' \
+	    'This permanently deletes all Try SigmaOS builds, caches, VM disks, and app state.' \
 	    'Type clean-all to continue: ' >/dev/tty && \
 	  IFS= read -r confirmation </dev/tty; \
 	}; then \
@@ -304,33 +304,33 @@ clean-all:
 	@$(MAKE) --no-print-directory clean
 	@user_home=$$(python3 -c 'import os,pwd; print(pwd.getpwuid(os.getuid()).pw_dir)'); \
 	  [[ "$$user_home" == /* && "$$user_home" != / ]] || { echo 'error: could not resolve a safe user home' >&2; exit 1; }; \
-	  app_support="$$user_home/Library/Application Support/Try Omarchy"; \
-	  cache="$$user_home/Library/Caches/dev.tryomarchy.native"; \
-	  preferences="$$user_home/Library/Preferences/dev.tryomarchy.native.plist"; \
-	  saved_state="$$user_home/Library/Saved Application State/dev.tryomarchy.native.savedState"; \
-	  development_cache="$$user_home/Library/Caches/dev.tryomarchy.native.development"; \
-	  development_preferences="$$user_home/Library/Preferences/dev.tryomarchy.native.development.plist"; \
-	  development_saved_state="$$user_home/Library/Saved Application State/dev.tryomarchy.native.development.savedState"; \
+	  app_support="$$user_home/Library/Application Support/Try SigmaOS"; \
+	  cache="$$user_home/Library/Caches/dev.trysigmaos.native"; \
+	  preferences="$$user_home/Library/Preferences/dev.trysigmaos.native.plist"; \
+	  saved_state="$$user_home/Library/Saved Application State/dev.trysigmaos.native.savedState"; \
+	  development_cache="$$user_home/Library/Caches/dev.trysigmaos.native.development"; \
+	  development_preferences="$$user_home/Library/Preferences/dev.trysigmaos.native.development.plist"; \
+	  development_saved_state="$$user_home/Library/Saved Application State/dev.trysigmaos.native.development.savedState"; \
 	  echo "Removing persistent VM disks and app state from $$app_support..."; \
 	  rm -rf -- "$$app_support" "$$cache" "$$preferences" "$$saved_state" \
 	    "$$development_cache" "$$development_preferences" "$$development_saved_state"
 	@user_id=$$(id -u); \
 	  find /private/tmp -maxdepth 1 -user "$$user_id" \
-	    \( -name 'omarchy-qemu-source-build.*' \
-	       -o -name 'omarchy-qemu-gpu-runtime.*' \
-	       -o -name 'omarchy-qemu-gpu.??????' \
-	       -o -name 'omarchy-qemu-storage-test.??????' \
-	       -o -name 'omarchy-dmg.*' \) \
+	    \( -name 'sigmaos-qemu-source-build.*' \
+	       -o -name 'sigmaos-qemu-gpu-runtime.*' \
+	       -o -name 'sigmaos-qemu-gpu.??????' \
+	       -o -name 'sigmaos-qemu-storage-test.??????' \
+	       -o -name 'sigmaos-dmg.*' \) \
 	    -exec rm -rf -- {} +; \
 	  user_tmp=$$(getconf DARWIN_USER_TEMP_DIR); \
 	  [[ "$$user_tmp" == /* && "$$user_tmp" != / && "$$user_tmp" != /private/tmp/ ]] || { echo 'error: could not resolve a safe user temporary directory' >&2; exit 1; }; \
 	  find "$$user_tmp" -maxdepth 1 -user "$$user_id" \
-	    \( -name 'omarchy-qemu-request-*' \
-	       -o -name 'omarchy-qemu-path-*' \
-	       -o -name 'omarchy-audio-route-tests.*' \
-	       -o -name 'try-omarchy-space-estimate-*' \) \
+	    \( -name 'sigmaos-qemu-request-*' \
+	       -o -name 'sigmaos-qemu-path-*' \
+	       -o -name 'sigmaos-audio-route-tests.*' \
+	       -o -name 'try-sigmaos-space-estimate-*' \) \
 	    -exec rm -rf -- {} +
-	@echo 'Try Omarchy deep cleanup complete.'
+	@echo 'Try SigmaOS deep cleanup complete.'
 
 clean-guest: clean
 	@echo 'make clean-guest is now an alias for make clean.'

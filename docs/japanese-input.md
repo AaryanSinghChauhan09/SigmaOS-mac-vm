@@ -1,31 +1,31 @@
 # Japanese keyboard and input
 
-Japanese, Chinese and Korean input run inside Omarchy through Fcitx5. macOS IME
+Japanese, Chinese and Korean input run inside SigmaOS through Fcitx5. macOS IME
 composition is not forwarded into Linux; use the guest's input method while the
 VM is focused.
 
-Omarchy owns the input-method setup. Its first-boot form asks for the keyboard
-layout. Choosing **Japanese** selects the `jp` layout and Mozc, and Omarchy
+SigmaOS owns the input-method setup. Its first-boot form asks for the keyboard
+layout. Choosing **Japanese** selects the `jp` layout and Mozc, and SigmaOS
 writes the Fcitx profile, hotkeys and CJK font preference
-(`omarchy-input-method`). Change it later with **Super+I** (switch input method)
-or **Setup > Input** in the Omarchy menu. Try Omarchy does not seed or migrate
+(`sigmaos-input-method`). Change it later with **Super+I** (switch input method)
+or **Setup > Input** in the SigmaOS menu. Try SigmaOS does not seed or migrate
 Fcitx profiles.
 
-The `try-omarchy` package adds only what the Mac and the VM need:
+The `try-sigmaos` package adds only what the Mac and the VM need:
 
 - **Packages:** it depends on `fcitx5-mozc`, `fcitx5-chewing`, `fcitx5-hangul`
-  and `noto-fonts-cjk`, so the engines Omarchy offers stay installed.
+  and `noto-fonts-cjk`, so the engines SigmaOS offers stay installed.
 - **Mac keyboard model:** the host geometry selects `applealu_jis` (or the ANSI
   or ISO model) in Hyprland; see [Mac keyboard](mac-keyboard.md).
 - **英数 and かな:** QEMU delivers かな as Linux `KEY_HANGEUL` and 英数 as
   `KEY_HANJA`, whose XKB symbols are `Hangul` and `Hangul_Hanja`. On a Mac JIS
-  keyboard, `try-omarchy-input-init` runs once per user before Fcitx starts
-  (an `omarchy-fcitx5.service` drop-in). It adds `Hangul` to **Activate Input
+  keyboard, `try-sigmaos-input-init` runs once per user before Fcitx starts
+  (an `sigmaos-fcitx5.service` drop-in). It adds `Hangul` to **Activate Input
   Method** and `Hangul_Hanja` to **Deactivate Input Method**, removes `Hangul`
   from the toggle keys, and turns on **Consume redundant Activate/Deactivate
-  key**. Omarchy's other keys (変換, 無変換, 半角/全角, Super+I) stay as they
-  are. A marker in `~/.local/state/try-omarchy/fcitx-jis-v1` keeps later edits.
-- **The Mac input source:** on a Mac with a Korean, Chinese or Japanese input method, QEMU switches the guest's input method with `Henkan` and `Muhenkan` when the Mac's input source changes. `try-omarchy-input-init` adds both keys to Fcitx profiles that predate them. See [Mac keyboard](mac-keyboard.md#caps-lock-and-the-mac-input-source).
+  key**. SigmaOS's other keys (変換, 無変換, 半角/全角, Super+I) stay as they
+  are. A marker in `~/.local/state/try-sigmaos/fcitx-jis-v1` keeps later edits.
+- **The Mac input source:** on a Mac with a Korean, Chinese or Japanese input method, QEMU switches the guest's input method with `Henkan` and `Muhenkan` when the Mac's input source changes. `try-sigmaos-input-init` adds both keys to Fcitx profiles that predate them. See [Mac keyboard](mac-keyboard.md#caps-lock-and-the-mac-input-source).
 - **Chromium:** `/etc/chromium-flags.conf` adds `--enable-wayland-ime`, which
   Chromium's launcher reads before `~/.config/chromium-flags.conf`.
 - **XWayland:** `XMODIFIERS=@im=fcitx` comes from the package's

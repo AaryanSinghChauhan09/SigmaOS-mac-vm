@@ -1,14 +1,14 @@
 #!/bin/sh
 
-# Seed LANG from the Mac while Omarchy's owner provisioning is pending: on a
-# fresh factory's first boot, or after Omarchy's own factory reset. Once an
-# owner exists, language choices made inside Omarchy are left alone.
+# Seed LANG from the Mac while SigmaOS's owner provisioning is pending: on a
+# fresh factory's first boot, or after SigmaOS's own factory reset. Once an
+# owner exists, language choices made inside SigmaOS are left alone.
 
 set -eu
 
-cmdline_path=${TRY_OMARCHY_LOCALE_CMDLINE_PATH:-/run/try-omarchy/cmdline}
-locale_conf=${TRY_OMARCHY_LOCALE_CONF_PATH:-/etc/locale.conf}
-pending=${TRY_OMARCHY_LOCALE_PENDING_PATH:-/var/lib/omarchy/provisioning/pending}
+cmdline_path=${TRY_SIGMAOS_LOCALE_CMDLINE_PATH:-/run/try-sigmaos/cmdline}
+locale_conf=${TRY_SIGMAOS_LOCALE_CONF_PATH:-/etc/locale.conf}
+pending=${TRY_SIGMAOS_LOCALE_PENDING_PATH:-/var/lib/sigmaos/provisioning/pending}
 [ -f "$pending" ] || exit 0
 
 # Refuse to write through a symlink (dangling or not). This runs as root on
@@ -23,9 +23,9 @@ locale=en_US.UTF-8
 set -f
 for argument in $command_line; do
   case $argument in
-    tryomarchy.locale=*)
-      candidate=${argument#tryomarchy.locale=}
-      # Allowlist: the languages Try Omarchy seeds. The host settings are
+    trysigmaos.locale=*)
+      candidate=${argument#trysigmaos.locale=}
+      # Allowlist: the languages Try SigmaOS seeds. The host settings are
       # attacker-influenced in principle and this value is about to be written into a file PAM
       # reads on every login, so anything else is ignored (keeping whatever
       # is already selected) rather than trusted or shell-interpolated.
@@ -38,8 +38,8 @@ done
 
 # A stock install generates en_US only. Generate the Mac's language first, so
 # LANG never names a locale the system cannot load.
-locale_gen=${TRY_OMARCHY_LOCALE_GEN_PATH:-/etc/locale.gen}
-if [ "$locale" != en_US.UTF-8 ] && [ -z "${TRY_OMARCHY_LOCALE_SKIP_GENERATE:-}" ]; then
+locale_gen=${TRY_SIGMAOS_LOCALE_GEN_PATH:-/etc/locale.gen}
+if [ "$locale" != en_US.UTF-8 ] && [ -z "${TRY_SIGMAOS_LOCALE_SKIP_GENERATE:-}" ]; then
   if ! grep -q "^$locale UTF-8" "$locale_gen"; then
     sed -i "s/^#$locale UTF-8/$locale UTF-8/" "$locale_gen"
     grep -q "^$locale UTF-8" "$locale_gen" || printf '%s UTF-8\n' "$locale" >>"$locale_gen"

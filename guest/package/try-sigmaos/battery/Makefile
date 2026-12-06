@@ -4,8 +4,8 @@
 # targets below. Those targets serve manual builds, where KVER selects the
 # kernel so the build never depends on the builder's running kernel.
 ifneq ($(KERNELRELEASE),)
-obj-m := try_omarchy_battery.o
-try_omarchy_battery-y := try-omarchy-battery.o
+obj-m := try_sigmaos_battery.o
+try_sigmaos_battery-y := try-sigmaos-battery.o
 else
 KVER ?= $(shell uname -r)
 KDIR ?= /usr/lib/modules/$(KVER)/build

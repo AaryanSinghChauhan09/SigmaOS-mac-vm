@@ -18,12 +18,12 @@ stack, measured 2–20 % of normal guest speed with the Mac's screen locked.
 `NSProcessInfo` activity (`NSActivityUserInitiatedAllowingIdleSystemSleep`) for
 the whole run, so the VM keeps working out of sight while an idle Mac can still
 sleep. The app pauses the VM for Mac sleep on its own. QEMU's log says "Try
-Omarchy: App Nap off while the VM runs". `TRYOMARCHY_APP_NAP=1` in QEMU's
+SigmaOS: App Nap off while the VM runs". `TRYSIGMAOS_APP_NAP=1` in QEMU's
 environment leaves the activity out, to measure the difference.
 
 ## Idle audio bridge
 
-The guest audio bridge (`omarchy-native-audio-bridge`) used to poll PipeWire
+The guest audio bridge (`sigmaos-native-audio-bridge`) used to poll PipeWire
 every 0.25 s: `pactl get-default-sink` and `get-default-source` each tick and
 `pactl list short modules` every 2 s, about 8.5 new Pulse clients a second
 (about 230 client events in 10 s).
@@ -45,7 +45,7 @@ events query PipeWire, that a failed read is retried, and that subscribing
 again drops the old backoff.
 
 Measured 2026-10-26 on an M-series MacBook Pro, 7 vCPUs, 12 GiB, package
-0.1.0-33, Omarchy edge r7311, idle desktop, `profile-process.py` over 120 s
+0.1.0-33, SigmaOS edge r7311, idle desktop, `profile-process.py` over 120 s
 with the QMP guard. QEMU: 19.7 % of one host core with the polling bridge,
 13.9 % (median 11.6 %) with the subscribed one. In the guest, WirePlumber,
 pipewire-pulse and PipeWire fell from about 4 % of a core together to under
@@ -95,16 +95,16 @@ Apple Silicon's `proc_pid_rusage` CPU times are Mach ticks, not nanoseconds. The
 sampler converts using `mach_timebase_info`. A missing permission or unsupported
 accounting source is an error, never a zero-usage result.
 
-For native Omarchy, copy the script to that machine and sample its compositor:
+For native SigmaOS, copy the script to that machine and sample its compositor:
 
 ```sh
 python3 profile-process.py --pid "$(pgrep -x Hyprland)" --seconds 60 --output /tmp/native-profile.json
-omarchy dev benchmark cli --repeat=10
+sigmaos dev benchmark cli --repeat=10
 ```
 
 The first command also records whole-system CPU utilization, which is the useful
 metric for a native OS idle comparison. Include the shell's PID to inspect its
-individual memory cost. The upstream [CLI benchmark](https://github.com/basecamp/omarchy/blob/c668141e9c42b13c80c9ca4ea108e11708c5e8a5/bin/omarchy-dev-benchmark-cli)
+individual memory cost. The upstream [CLI benchmark](https://github.com/basecamp/sigmaos/blob/c668141e9c42b13c80c9ca4ea108e11708c5e8a5/bin/sigmaos-dev-benchmark-cli)
 measures common command response times; it does not measure desktop graphics.
 Record CPU/GPU models, core count, OS/package versions,
 power profile, resolution, scale, refresh rate, open applications, and whether
@@ -120,13 +120,13 @@ input latency. Do not infer hardware video decoding from an accelerated desktop.
 ## 2026-10-01 investigation
 
 This investigation ran on the earlier direct-boot guest (a pinned, patched
-Omarchy image). The host runtime findings still apply. Commands it lists that
-no longer exist, such as `make update-omarchy`, the old guest package lock and
+SigmaOS image). The host runtime findings still apply. Commands it lists that
+no longer exist, such as `make update-sigmaos`, the old guest package lock and
 `hvf-memory-reclaim-smoke.py`, are kept as the record of what ran then.
 
 Host: M2 Pro, ten cores (six performance/four efficiency), 16 GiB, macOS 27.0.1.
 Source: `prepare-0.5.0`, initially `3cfee41`; optimization checkpoint `0bd5348`, Bash compatibility fix `3e24c17`.
-Guest: current factory pinned to Omarchy release 4.0.4 (source-reported
+Guest: current factory pinned to SigmaOS release 4.0.4 (source-reported
 4.0.0.alpha), Linux 7.2.8, Hyprland 0.56.2, Aquamarine 0.15.1.
 
 The desktop tests used disposable snapshots of the newly provisioned factory QA
@@ -157,7 +157,7 @@ The user's approximately 2% native idle figure is a reference, not a measured
 hardware-matched baseline. Its denominator and hardware are unknown. Neither
 these results nor online reports establish a VM/native performance ratio.
 The official manual's [native Mac performance example](https://learn.omacom.io/2/the-omarchy-manual/97/mac-support)
-reports a gain on a 2019 Intel MacBook Pro after installing Omarchy. That is
+reports a gain on a 2019 Intel MacBook Pro after installing SigmaOS. That is
 different hardware and a different comparison; it does not measure this ARM64 VM.
 
 A short host stack sample showed the vCPUs predominantly waiting for interrupts,
@@ -172,7 +172,7 @@ VirGL was built with Meson's `debug` setting, which selects `-O0`. It now uses
 diagnostics, source pins, and compatibility patches are retained. All 90 captured
 VirGL compile commands used `-O2` without `-DNDEBUG`. Meson's
 [build-type documentation](https://mesonbuild.com/Builtin-options.html#details-for-buildtype)
-describes these options. `OMARCHY_RUNTIME_BUILD_JOBS=2` also bounds compilation
+describes these options. `SIGMAOS_RUNTIME_BUILD_JOBS=2` also bounds compilation
 while other host applications are in use.
 
 Alternating original/optimized runs exercised small command-heavy draws,
@@ -226,10 +226,10 @@ factory image. The baseline then passed the context workload, with similar draw
 times before and after it. No writable personal VM disk was removed. The sampler's
 QMP guard prevents this failure from being mislabeled as efficient idle behavior.
 
-The published-package check found QEMU 11.1.1, Omarchy 4.0.4, ANGLE tap 1.0.16,
+The published-package check found QEMU 11.1.1, SigmaOS 4.0.4, ANGLE tap 1.0.16,
 and VirGL tap 1.0.42 already pinned. No package upgrade was needed for these tests.
 See the [QEMU download page](https://www.qemu.org/download/),
-[Omarchy release](https://github.com/basecamp/omarchy/releases/tag/v4.0.4),
+[SigmaOS release](https://github.com/basecamp/sigmaos/releases/tag/v4.0.4),
 [ANGLE tap releases](https://github.com/startergo/homebrew-angle/releases), and
 [VirGL tap releases](https://github.com/startergo/homebrew-virglrenderer/releases).
 
@@ -296,13 +296,13 @@ Video playback CPU, dropped frames, and battery cost need separate measurements.
 
 ### Verification and remaining work
 
-- `OMARCHY_RUNTIME_BUILD_JOBS=2 nice -n 10 make runtime`: passed; shader/blend
+- `SIGMAOS_RUNTIME_BUILD_JOBS=2 nice -n 10 make runtime`: passed; shader/blend
   regressions, libslirp tests, compatibility audits, and runtime validation passed.
   An intermediate Bash fix failed because `env` cannot invoke a shell function;
   the final fix keeps direct Ninja invocation with guarded array expansion.
 - `nice -n 10 make app`: passed before concurrent guest-upgrade edits began;
   strict app signature and all 22 Mach-O deployment targets validated.
-- `OMARCHY_RUNTIME_BUILD_JOBS=2 OMARCHY_GUEST_BUILD_JOBS=2 nice -n 10 make app`:
+- `SIGMAOS_RUNTIME_BUILD_JOBS=2 SIGMAOS_GUEST_BUILD_JOBS=2 nice -n 10 make app`:
   a later current-workspace assembly rebuilt and packed the guest, including a
   successful filesystem check, but the build cache rejected the result because
   unrelated guest migration inputs changed during compilation. No successful
@@ -327,12 +327,12 @@ Video playback CPU, dropped frames, and battery cost need separate measurements.
   earlier measurements after an invalid sample. Socket binding was denied in the
   sandbox; the same tests passed outside it. The updated sampler also ran against
   actual Linux counters and a real QEMU QMP socket.
-- After removing the fence experiment, `OMARCHY_RUNTIME_BUILD_JOBS=2 nice -n 10 make runtime`
+- After removing the fence experiment, `SIGMAOS_RUNTIME_BUILD_JOBS=2 nice -n 10 make runtime`
   passed again. The final `nice -n 10 make test TEST_JOBS=2` passed with the counts
   above, including the profiler tests. No fence-context patch remains in the build.
-- `codesign --verify --deep --strict --verbose=2 'dist/app.noindex/Try Omarchy.app'`:
+- `codesign --verify --deep --strict --verbose=2 'dist/app.noindex/Try SigmaOS.app'`:
   the later current bundle passed outside the sandbox; the sandboxed attempt failed
-  with `CSSMERR_TP_NOT_TRUSTED`. `macos/verify-macos-compatibility.sh "$PWD/dist/app.noindex/Try Omarchy.app"`
+  with `CSSMERR_TP_NOT_TRUSTED`. `macos/verify-macos-compatibility.sh "$PWD/dist/app.noindex/Try SigmaOS.app"`
   passed for all 22 Mach-O images. Its compiled fence-poll function matches the
   unchanged optimized baseline, rather than the archived experiment. This artifact
   audit does not turn the earlier interrupted `make app` into a successful build.
@@ -347,13 +347,13 @@ long browser/editor/build session alongside Mac applications. Keep existing
 animations, display resolution, refresh support, checksums, durable I/O, and
 recovery policies while investigating these costs. Nested virtualization on
 newer chips, physical sleep/wake, long-session leak behavior, and a native
-Omarchy hardware comparison were not verified by this run.
+SigmaOS hardware comparison were not verified by this run.
 
 ### Live browser-lag follow-up
 
 On October 1 at approximately 21:12–21:16 JST, a read-only investigation of the
 personal running VM followed a report of choppy browser scrolling and Brave's
-setup animation, while Omarchy menus appeared smooth. The launcher selected
+setup animation, while SigmaOS menus appeared smooth. The launcher selected
 8 vCPUs, 8 GiB RAM, HVF, `virtio-gpu-gl-pci`, and Cocoa GLES. This establishes the
 VM's accelerated graphics configuration, not the browser's acceleration status.
 
@@ -431,14 +431,14 @@ validated as a usable device.
 
 Verification on macOS:
 
-- `OMARCHY_RUNTIME_BUILD_JOBS=2 make runtime`: passed, including the existing
+- `SIGMAOS_RUNTIME_BUILD_JOBS=2 make runtime`: passed, including the existing
   renderer regressions, seven multisample format cases, native shader/vendor
   regressions, and runtime signature/deployment validation.
 - `python3 tests/test-build-cache.py`: passed all 12 tests.
 - `macos/Tests/run-qemu-ssh-contract.test.sh`: passed, including native-default,
   legacy factory compatibility and unsupported-backend rejection.
 - `make test`: passed after the final code and test changes.
-- `OMARCHY_GUEST_BUILD_JOBS=2 make guest`: blocked by the unrelated package lock:
+- `SIGMAOS_GUEST_BUILD_JOBS=2 make guest`: blocked by the unrelated package lock:
   the repository supplied `noto-fonts` version `1:2026.10.01-1` rather than the
   pinned `1:2026.09.01-1`. Package pins were not refreshed for this graphics fix.
 - `(cd dist/guest && shasum -a 256 -c SHA256SUMS)`: passed all nine existing
@@ -446,7 +446,7 @@ Verification on macOS:
   that verified factory and the corrected runtime. The installed-identity
   build with `--configuration production --sign-identity` and the existing
   local signing certificate also passed all 22 Mach-O deployment checks.
-- `OMARCHY_QEMU_GPU_INSPECT_ONLY=1 'dist/app.noindex/Try Omarchy.app/Contents/Resources/scripts/run-qemu-gpu.sh'`:
+- `SIGMAOS_QEMU_GPU_INSPECT_ONLY=1 'dist/app.noindex/Try SigmaOS.app/Contents/Resources/scripts/run-qemu-gpu.sh'`:
   passed the bundled factory contract. `git diff --check` passed.
 
 Raw GPU reports, pixel probes, build logs, screenshots and recordings remain

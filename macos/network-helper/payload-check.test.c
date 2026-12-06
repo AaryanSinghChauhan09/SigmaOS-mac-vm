@@ -5,7 +5,7 @@
 #include "payload-check.h"
 
 int main(void) {
-    char directory[] = "/private/tmp/omarchy-payload-test.XXXXXX";
+    char directory[] = "/private/tmp/sigmaos-payload-test.XXXXXX";
     assert(mkdtemp(directory));
     char network[PATH_MAX], file[PATH_MAX];
     snprintf(network, sizeof(network), "%s/network", directory);

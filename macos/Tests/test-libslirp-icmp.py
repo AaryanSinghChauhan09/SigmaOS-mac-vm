@@ -28,7 +28,7 @@ def added_file(name):
 
 class ICMPPatchTests(unittest.TestCase):
     def test_portable_packet_matching(self):
-        with tempfile.TemporaryDirectory(prefix="omarchy-icmp-test-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="sigmaos-icmp-test-") as temporary:
             root = Path(temporary)
             (root / "icmp-match.h").write_text(added_file("src/icmp-match.h"))
             source = root / "icmp-match-test.c"

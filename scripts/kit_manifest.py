@@ -15,7 +15,7 @@ import sys
 FORMAT = 1
 DEVELOPMENT = "development"
 RELEASE = re.compile(r"v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})")
-PROTOCOL_SOURCE = "macos/Sources/TryOmarchyKitClient/VMRunProtocol.swift"
+PROTOCOL_SOURCE = "macos/Sources/TrySigmaOSKitClient/VMRunProtocol.swift"
 DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
 
@@ -67,7 +67,7 @@ def check(root: Path, path: Path) -> dict:
 
 def write(root: Path, app: Path, output: Path, built: datetime | None = None) -> dict:
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    value = manifest(kit_version(info.get("TryOmarchyBuildDescribe")), run_protocol_version(root),
+    value = manifest(kit_version(info.get("TrySigmaOSBuildDescribe")), run_protocol_version(root),
                      built or datetime.now(timezone.utc))
     output.write_text(json.dumps(validate(value), indent=2) + "\n", encoding="utf-8")
     return value

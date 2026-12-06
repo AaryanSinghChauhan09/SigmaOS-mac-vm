@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ask the Mac app to show settings over dev.tryomarchy.settings."""
+"""Ask the Mac app to show settings over dev.trysigmaos.settings."""
 
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.settings")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.settings")
 
 
 def open_settings(descriptor, timeout=3.0):
@@ -19,7 +19,7 @@ def open_settings(descriptor, timeout=3.0):
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError("The Mac app did not respond. Close and reopen Try Omarchy, then try again.")
+            raise TimeoutError("The Mac app did not respond. Close and reopen Try SigmaOS, then try again.")
         readable, writable, _ = select.select(
             [] if pending else [descriptor], [descriptor] if pending else [], [], remaining
         )
@@ -37,7 +37,7 @@ def open_settings(descriptor, timeout=3.0):
                 if b"\n" in response:
                     if response == b"opened\n":
                         return
-                    raise OSError("The Mac app cannot open settings right now. Try again when Omarchy is running.")
+                    raise OSError("The Mac app cannot open settings right now. Try again when SigmaOS is running.")
                 if len(response) >= 64:
                     raise OSError("The Mac app sent an invalid settings response.")
         except BlockingIOError:
@@ -54,10 +54,10 @@ def main():
     except (OSError, TimeoutError) as error:
         message = str(error)
         if isinstance(error, FileNotFoundError):
-            message = "This VM needs a version of the Try Omarchy Mac app with settings access."
-        print(f"Try Omarchy Settings: {message}", file=sys.stderr)
+            message = "This VM needs a version of the Try SigmaOS Mac app with settings access."
+        print(f"Try SigmaOS Settings: {message}", file=sys.stderr)
         try:
-            subprocess.run(["notify-send", "Try Omarchy Settings", message], check=False, timeout=3)
+            subprocess.run(["notify-send", "Try SigmaOS Settings", message], check=False, timeout=3)
         except (OSError, subprocess.TimeoutExpired):
             pass
         return 1

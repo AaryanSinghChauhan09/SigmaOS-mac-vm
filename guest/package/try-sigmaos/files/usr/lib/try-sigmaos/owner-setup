@@ -4,4 +4,4 @@
 set -euo pipefail
 owner=$(getent passwd 1000 | cut -d: -f1) || exit 0
 [[ -n $owner ]] || exit 0
-exec runuser -u "$owner" -- env HOME="$(getent passwd 1000 | cut -d: -f6)" /usr/lib/try-omarchy/user-setup
+exec runuser -u "$owner" -- env HOME="$(getent passwd 1000 | cut -d: -f6)" /usr/lib/try-sigmaos/user-setup

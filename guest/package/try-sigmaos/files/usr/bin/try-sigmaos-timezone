@@ -10,19 +10,19 @@ import subprocess
 import sys
 import tempfile
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.timezone")
-STATE = Path("/var/lib/try-omarchy/timezone.json")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.timezone")
+STATE = Path("/var/lib/try-sigmaos/timezone.json")
 LOCALTIME = Path("/etc/localtime")
 ZONEINFO = Path("/usr/share/zoneinfo")
-HOST_ZONE = Path("/run/try-omarchy/host-timezone")
-HOST_CMDLINE = Path("/run/try-omarchy/cmdline")
+HOST_ZONE = Path("/run/try-sigmaos/host-timezone")
+HOST_CMDLINE = Path("/run/try-sigmaos/cmdline")
 # By path: the first-boot setup service has a timedatectl stand-in on its PATH
 # that hands choices to this program.
 TIMEDATECTL = "/usr/bin/timedatectl"
-PROVISIONING_PENDING = Path("/var/lib/omarchy/provisioning/pending")
+PROVISIONING_PENDING = Path("/var/lib/sigmaos/provisioning/pending")
 FOLLOW_MAC_LABEL = "Same as macOS"
-CLOCK_REFRESH = "/usr/lib/try-omarchy/clock-refresh"
-CLOCK_RECOVERY = "try-omarchy-clock-recovery.service"
+CLOCK_REFRESH = "/usr/lib/try-sigmaos/clock-refresh"
+CLOCK_RECOVERY = "try-sigmaos-clock-recovery.service"
 
 
 def zone_path(zone, zoneinfo=ZONEINFO):
@@ -76,7 +76,7 @@ def synchronize(zone, state_path=STATE, localtime=LOCALTIME, zoneinfo=ZONEINFO, 
         state = None
     current = fingerprint(localtime)
     if state is None and preserve_existing and not force:
-        # First start after Omarchy's setup (this unit orders after it). The
+        # First start after SigmaOS's setup (this unit orders after it). The
         # setup form preselects Same as macOS (setup-form-defaults): keeping it
         # means following the Mac; choosing another zone is a manual choice.
         if resolves_to(localtime, target):
@@ -95,7 +95,7 @@ def synchronize(zone, state_path=STATE, localtime=LOCALTIME, zoneinfo=ZONEINFO, 
                 save_state({"mode": "manual"}, state_path)
                 print("Guest time zone changed manually; keeping the guest selection.", flush=True)
                 return False
-            # Relinked to the same zone (Omarchy's setup does this): still following.
+            # Relinked to the same zone (SigmaOS's setup does this): still following.
             state = {"mode": "auto", "zone": state["zone"], "fingerprint": current}
             save_state(state, state_path)
     if localtime.is_symlink() and resolves_to(localtime, target):
@@ -134,7 +134,7 @@ def current_mode(state_path=STATE):
 
 def boot_zone(cmdline=HOST_CMDLINE):
     zones = [token.split("=", 1)[1] for token in cmdline.read_text().split()
-             if token.startswith("tryomarchy.timezone=")]
+             if token.startswith("trysigmaos.timezone=")]
     if len(zones) != 1:
         raise ValueError("missing or ambiguous Mac time zone boot hint")
     return zones[0]
@@ -179,7 +179,7 @@ def follow(zone=None, force=False, selection=None):
 
 def refresh_desktops():
     # The current Quickshell clock caches its zone; ask each logged-in user
-    # session to refresh using the same action as Omarchy's timezone picker.
+    # session to refresh using the same action as SigmaOS's timezone picker.
     try:
         subprocess.run([CLOCK_REFRESH], check=False, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as error:

@@ -1,6 +1,6 @@
 # Visual verification
 
-Read this before finishing any change with a visual effect: the launcher, the VM window, full screen and the notch, or anything Try Omarchy changes on the Omarchy desktop.
+Read this before finishing any change with a visual effect: the launcher, the VM window, full screen and the notch, or anything Try SigmaOS changes on the SigmaOS desktop.
 
 ## Do
 
@@ -10,7 +10,7 @@ Read this before finishing any change with a visual effect: the launcher, the VM
 
 ## Capture
 
-- **On the Mac,** use `screencapture -x <file>.png` for a still and `screencapture -v -V<seconds> <file>.mov` for a recording. Make sure the Try Omarchy window is the one in front.
+- **On the Mac,** use `screencapture -x <file>.png` for a still and `screencapture -v -V<seconds> <file>.mov` for a recording. Make sure the Try SigmaOS window is the one in front.
 - **Inside the guest,** use `grim` as the desktop user. Windows drawn by the GPU can come out black in `grim`, so check those on the Mac instead.
 - **Without a person present,** use a disposable VM ([test VMs](test-vms.md)). Never take over a Mac someone is using.
 

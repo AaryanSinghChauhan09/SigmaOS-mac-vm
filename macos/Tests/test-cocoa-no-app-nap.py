@@ -75,12 +75,12 @@ int main(void)
                             "-framework", "Foundation", "-o", str(binary)],
                 check=True,
             )
-            environment = {key: value for key, value in os.environ.items() if key != "TRYOMARCHY_APP_NAP"}
+            environment = {key: value for key, value in os.environ.items() if key != "TRYSIGMAOS_APP_NAP"}
             held = subprocess.run([str(binary)], capture_output=True, text=True, check=True, env=environment)
-            self.assertEqual(held.stdout.strip(), "Try Omarchy: App Nap off while the VM runs")
+            self.assertEqual(held.stdout.strip(), "Try SigmaOS: App Nap off while the VM runs")
             allowed = subprocess.run([str(binary)], capture_output=True, text=True, check=True,
-                                     env={**environment, "TRYOMARCHY_APP_NAP": "1"})
-            self.assertEqual(allowed.stdout.strip(), "Try Omarchy: App Nap allowed (TRYOMARCHY_APP_NAP=1)")
+                                     env={**environment, "TRYSIGMAOS_APP_NAP": "1"})
+            self.assertEqual(allowed.stdout.strip(), "Try SigmaOS: App Nap allowed (TRYSIGMAOS_APP_NAP=1)")
 
     def test_builder_verifies_exact_patch_after_cocoa_patches(self) -> None:
         builder = BUILDER.read_text(encoding="utf-8")

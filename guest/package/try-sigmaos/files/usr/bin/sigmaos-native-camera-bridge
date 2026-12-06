@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Expose the on-demand macOS camera stream as an Omarchy V4L2 camera."""
+"""Expose the on-demand macOS camera stream as an SigmaOS V4L2 camera."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import time
 from typing import Any
 
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.camera")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.camera")
 CAMERA = Path("/dev/video42")
 MAGIC = b"TOCM"
 VERSION = 1
@@ -43,7 +43,7 @@ V4L2_EVENT_SUB_FL_SEND_INITIAL = 0x0001
 
 
 def log(message: str) -> None:
-    print(f"omarchy-native-camera-bridge: {message}", file=sys.stderr, flush=True)
+    print(f"sigmaos-native-camera-bridge: {message}", file=sys.stderr, flush=True)
 
 
 def fourcc(value: str) -> int:

@@ -79,7 +79,7 @@ int main(void) {{
     def test_option_mask_and_capture_guard(self) -> None:
         added = plus_lines()
         # Observe-only passes media keys through like every other event.
-        self.assertIn('!getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")', added)
+        self.assertIn('!getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")', added)
         self.assertIn("'*media-keys': 'bool',", added)
         self.assertIn("[,media-keys=on|off]", added)
         self.assertIn("static bool media_keys_enabled;", added)
@@ -93,7 +93,7 @@ int main(void) {{
         host_keys = builder.index('patch -d "$source_dir" -p1 -f -i "$host_keys_patch"')
         media_keys = builder.index('patch -d "$source_dir" -p1 -f -i "$media_keys_patch"')
         self.assertLess(host_keys, media_keys)
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa media-keys patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa media-keys patch"', builder)
 
 
 if __name__ == "__main__":

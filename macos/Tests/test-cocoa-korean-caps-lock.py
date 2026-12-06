@@ -679,7 +679,7 @@ static void replay(const int (*events)[6], size_t count)
 
 int main(void)
 {{
-    const char *expect = getenv("TRYOMARCHY_CAPS_EXPECT");
+    const char *expect = getenv("TRYSIGMAOS_CAPS_EXPECT");
     bool hangul = expect && strcmp(expect, "hangul") == 0;
     bool on = hangul || (expect && strcmp(expect, "input-method") == 0);
     int64_t t;
@@ -827,14 +827,14 @@ int main(void)
                 check=True,
             )
             cases = (
-                {"TRYOMARCHY_CAPS_LOCK": "hangul", "TRYOMARCHY_CAPS_EXPECT": "hangul"},
-                {"TRYOMARCHY_CAPS_LOCK": "input-method", "TRYOMARCHY_CAPS_EXPECT": "input-method"},
-                {"TRYOMARCHY_CAPS_LOCK": "", "TRYOMARCHY_CAPS_EXPECT": "keep"},
-                {"TRYOMARCHY_CAPS_LOCK": "HANGUL", "TRYOMARCHY_CAPS_EXPECT": "keep"},
-                {"TRYOMARCHY_CAPS_EXPECT": "keep"},
+                {"TRYSIGMAOS_CAPS_LOCK": "hangul", "TRYSIGMAOS_CAPS_EXPECT": "hangul"},
+                {"TRYSIGMAOS_CAPS_LOCK": "input-method", "TRYSIGMAOS_CAPS_EXPECT": "input-method"},
+                {"TRYSIGMAOS_CAPS_LOCK": "", "TRYSIGMAOS_CAPS_EXPECT": "keep"},
+                {"TRYSIGMAOS_CAPS_LOCK": "HANGUL", "TRYSIGMAOS_CAPS_EXPECT": "keep"},
+                {"TRYSIGMAOS_CAPS_EXPECT": "keep"},
             )
             for env in cases:
-                base = {key: value for key, value in os.environ.items() if key != "TRYOMARCHY_CAPS_LOCK"}
+                base = {key: value for key, value in os.environ.items() if key != "TRYSIGMAOS_CAPS_LOCK"}
                 completed = subprocess.run([str(binary)], check=False, env={**base, **env})
                 self.assertEqual(completed.returncode, 0, env)
 
@@ -981,7 +981,7 @@ int main(void)
         expected = re.search(r"^korean_caps_lock_patch_sha256=([a-f0-9]{64})$", builder, re.M)
         self.assertIsNotNone(expected)
         self.assertEqual(hashlib.sha256(PATCH.read_bytes()).hexdigest(), expected.group(1))
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa Korean Caps Lock patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa Korean Caps Lock patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.MULTILINE)
         # Only the pointer-mapping, pointer modifier, multi-display, guest-layout, host-shortcuts and release-key patches, made against this one, come later.
         self.assertEqual(applied[applied.index("korean_caps_lock_patch") + 1:],
@@ -990,10 +990,10 @@ int main(void)
 
     def test_runner_sets_the_mode_only_from_the_helper_and_never_on_jis(self) -> None:
         runner = RUNNER.read_text(encoding="utf-8")
-        self.assertIn("unset TRYOMARCHY_CAPS_LOCK\nif [[ $keyboard != jis ]]; then", runner)
+        self.assertIn("unset TRYSIGMAOS_CAPS_LOCK\nif [[ $keyboard != jis ]]; then", runner)
         self.assertIn("--host-caps-lock-input", runner)
-        self.assertIn("hangul | input-method) export TRYOMARCHY_CAPS_LOCK=$caps_lock_input ;;", runner)
-        self.assertNotIn("tryomarchy.caps_lock", runner)
+        self.assertIn("hangul | input-method) export TRYSIGMAOS_CAPS_LOCK=$caps_lock_input ;;", runner)
+        self.assertNotIn("trysigmaos.caps_lock", runner)
 
 
 if __name__ == "__main__":

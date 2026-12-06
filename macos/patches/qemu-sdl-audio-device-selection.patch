@@ -36,15 +36,15 @@ diff --git a/audio/sdlaudio.c b/audio/sdlaudio.c
 + */
 +static char *sdl_initial_device_name(int rec)
 +{
-+    const char *name = g_getenv(rec ? "OMARCHY_SDL_INPUT_DEVICE_NAME" :
-+                                     "OMARCHY_SDL_OUTPUT_DEVICE_NAME");
++    const char *name = g_getenv(rec ? "SIGMAOS_SDL_INPUT_DEVICE_NAME" :
++                                     "SIGMAOS_SDL_OUTPUT_DEVICE_NAME");
 +
 +    return name && *name ? g_strdup(name) : NULL;
 +}
 +
 +static char *sdl_route_file_device_name(int rec, bool *present)
 +{
-+    const char *directory = g_getenv("OMARCHY_SDL_AUDIO_CONTROL_DIRECTORY");
++    const char *directory = g_getenv("SIGMAOS_SDL_AUDIO_CONTROL_DIRECTORY");
 +    g_autofree char *path = NULL;
 +    g_autofree char *contents = NULL;
 +    g_autofree guchar *decoded = NULL;
@@ -66,7 +66,7 @@ diff --git a/audio/sdlaudio.c b/audio/sdlaudio.c
 +    decoded = g_base64_decode(contents, &decoded_length);
 +    if (!decoded_length || memchr(decoded, '\0', decoded_length) ||
 +        !g_utf8_validate((const char *)decoded, decoded_length, NULL)) {
-+        warn_report("Ignoring invalid Omarchy SDL route file");
++        warn_report("Ignoring invalid SigmaOS SDL route file");
 +        *present = false;
 +        return NULL;
 +    }

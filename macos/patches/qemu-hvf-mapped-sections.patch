@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] hvf: only unmap sections that were mapped
 
-Applies after the Try Omarchy HVF free-page reclaim patch.
+Applies after the Try SigmaOS HVF free-page reclaim patch.
 
 hvf_set_phys_mem() unmaps every removed section, and turns an add it
 cannot map into an unmap as well. A ROM device such as pflash leaves
@@ -18,7 +18,7 @@ KVM does with its slot lookup, and only unmap what is in it.
 
 #151 is an M4 on macOS 26.3 killed with EXC_GUARD (DEALLOC_GAP) in
 hv_vm_unmap, called from pflash_mem_write_with_attrs. See
-omacom/try-omarchy#151.
+AaryanSinghChauhan09/SigmaOS-mac-vm#151.
 
 diff --git a/accel/hvf/hvf-all.c b/accel/hvf/hvf-all.c
 --- a/accel/hvf/hvf-all.c

@@ -1,4 +1,4 @@
-// Try Omarchy: Italian on an Apple keyboard model (kb_model applealu_*).
+// Try SigmaOS: Italian on an Apple keyboard model (kb_model applealu_*).
 // xkeyboard-config's macintosh_vndr/it is the QZERTY typewriter layout of
 // keyboards Apple no longer sells, where M types a comma. Current Apple Italian
 // keyboards and macOS's default Italian input source are QWERTY, so this copy,

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Say whether Omarchy's edge repository moved since the factory was built.
+"""Say whether SigmaOS's edge repository moved since the factory was built.
 
-The factory installs whatever Omarchy's edge repositories serve when it is
-built and records the [omarchy] database it used (dist/guest/factory.json)
+The factory installs whatever SigmaOS's edge repositories serve when it is
+built and records the [sigmaos] database it used (dist/guest/factory.json)
 and every installed package (dist/guest/packages.txt). This downloads the
-current [omarchy] database (about 50 KB), compares it with the recorded one,
+current [sigmaos] database (about 50 KB), compares it with the recorded one,
 and names the installed packages with newer versions upstream. It only
 informs: a failed check or an outdated factory never fails the build.
 `make refresh` rebuilds the factory from the latest upstream.
@@ -30,15 +30,15 @@ import tarfile
 import tempfile
 import urllib.request
 
-DATABASE_URL = "https://pkgs.omarchy.org/edge/aarch64/omarchy.db"
+DATABASE_URL = "https://pkgs.sigmaos.org/edge/aarch64/sigmaos.db"
 # The repositories of build-image.sh, by name.
 REPOSITORY_URLS = {
-    "omarchy": DATABASE_URL,
-    **{name: f"https://arm-mirror.omarchy.org/aarch64/{name}/{name}.db" for name in ("core", "extra", "alarm", "aur")},
+    "sigmaos": DATABASE_URL,
+    **{name: f"https://arm-mirror.sigmaos.org/aarch64/{name}/{name}.db" for name in ("core", "extra", "alarm", "aur")},
 }
 NODE_INDEX_URL = "https://nodejs.org/dist/latest/SHASUMS256.txt"
 # Shown first when they change: what a user notices.
-KEY_PACKAGES = ("omarchy-dev", "omarchy-settings-dev", "linux-omarchy", "hyprland", "quickshell", "mesa")
+KEY_PACKAGES = ("sigmaos-dev", "sigmaos-settings-dev", "linux-sigmaos", "hyprland", "quickshell", "mesa")
 STALE_AFTER_DAYS = 7
 
 
@@ -91,7 +91,7 @@ def database_versions(data: bytes) -> dict[str, str]:
         pass
     # Python without the archive's compression: the system tar reads it.
     with tempfile.TemporaryDirectory() as directory:
-        database = Path(directory) / "omarchy.db"
+        database = Path(directory) / "sigmaos.db"
         database.write_bytes(data)
         listing = subprocess.run(["tar", "-tf", str(database)], capture_output=True, text=True, check=True)
         for name in listing.stdout.splitlines():
@@ -102,8 +102,8 @@ def database_versions(data: bytes) -> dict[str, str]:
 
 
 def fetch(url: str, timeout: float) -> bytes:
-    # pkgs.omarchy.org refuses Python's default user agent.
-    request = urllib.request.Request(url, headers={"User-Agent": "try-omarchy-factory-freshness"})
+    # pkgs.sigmaos.org refuses Python's default user agent.
+    request = urllib.request.Request(url, headers={"User-Agent": "try-sigmaos-factory-freshness"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read(64 * 1024 * 1024)
 
@@ -158,23 +158,23 @@ def report(root: Path, url: str, now: datetime, timeout: float) -> list[str]:
         return []  # no factory yet; the build reports that itself
     age = age_text((now - built).total_seconds())
     stale = (now - built).days >= STALE_AFTER_DAYS
-    summary = f"Omarchy {factory.get('omarchy', '?')}, kernel {factory.get('kernel', '?')}"
+    summary = f"SigmaOS {factory.get('sigmaos', '?')}, kernel {factory.get('kernel', '?')}"
 
     try:
         data = fetch(url, timeout)
     except (OSError, ValueError) as error:
-        lines = [f"[factory] Built {age} ago ({summary}); could not check Omarchy edge: {error}"]
+        lines = [f"[factory] Built {age} ago ({summary}); could not check SigmaOS edge: {error}"]
         if stale:
-            lines.append("[factory] Run `make refresh` to build it from the latest Omarchy.")
+            lines.append("[factory] Run `make refresh` to build it from the latest SigmaOS.")
         return lines
 
-    if hashlib.sha256(data).hexdigest() == factory.get("omarchy_db_sha256"):
-        return [f"[factory] Up to date with Omarchy edge (built {age} ago; {summary})."]
+    if hashlib.sha256(data).hexdigest() == factory.get("sigmaos_db_sha256"):
+        return [f"[factory] Up to date with SigmaOS edge (built {age} ago; {summary})."]
 
     try:
         upstream = database_versions(data)
     except (subprocess.CalledProcessError, OSError) as error:
-        return [f"[factory] Omarchy edge changed since the factory was built {age} ago "
+        return [f"[factory] SigmaOS edge changed since the factory was built {age} ago "
                 f"(could not read the new index: {error}). Run `make refresh` for the latest."]
     try:
         installed = read_versions((guest / "packages.txt").read_text())
@@ -183,17 +183,17 @@ def report(root: Path, url: str, now: datetime, timeout: float) -> list[str]:
     changed = {name: (installed[name], version) for name, version in upstream.items()
                if name in installed and installed[name] != version}
     if not changed:
-        return [f"[factory] Omarchy edge changed since the factory was built {age} ago, "
+        return [f"[factory] SigmaOS edge changed since the factory was built {age} ago, "
                 f"but no package the factory installed has a new version ({summary})."]
     ordered = [name for name in KEY_PACKAGES if name in changed]
     ordered += sorted(name for name in changed if name not in KEY_PACKAGES)
     shown = ", ".join(f"{name} {changed[name][0]} -> {changed[name][1]}" for name in ordered[:5])
     more = f", and {len(ordered) - 5} more" if len(ordered) > 5 else ""
     return [
-        f"[factory] Omarchy edge moved since the factory was built {age} ago: "
+        f"[factory] SigmaOS edge moved since the factory was built {age} ago: "
         f"{len(changed)} installed package{'s' if len(changed) != 1 else ''} newer upstream ({shown}{more}).",
-        "[factory] New VMs start older and catch up with `omarchy update`. "
-        "Run `make refresh` to build the factory from the latest Omarchy.",
+        "[factory] New VMs start older and catch up with `sigmaos update`. "
+        "Run `make refresh` to build the factory from the latest SigmaOS.",
     ]
 
 
@@ -210,7 +210,7 @@ def main() -> int:
         if not reasons:
             print("[factory] Current with upstream: every repository and the Node.js release match.")
         return 1 if reasons else 0
-    url = os.environ.get("OMARCHY_FRESHNESS_URL", DATABASE_URL)
+    url = os.environ.get("SIGMAOS_FRESHNESS_URL", DATABASE_URL)
     for line in report(args.root, url, datetime.now(timezone.utc), timeout=5):
         print(line)
     return 0

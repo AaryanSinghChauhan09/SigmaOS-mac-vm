@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: leave chosen shortcuts with macOS
 
-Applies after the Try Omarchy guest-layout patch.
+Applies after the Try SigmaOS guest-layout patch.
 
 The host-keys patch hands the Mac's dedicated keys back to macOS, whatever
 modifiers are held. Shortcuts such as Control-Right Arrow, which moves to
@@ -277,7 +277,7 @@ index ee199f0..1df6b40 100644
 +    }
  
      NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
-     if (getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")) {
+     if (getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")) {
          [view isKeyboardCaptured];
          return cgEvent;
      }

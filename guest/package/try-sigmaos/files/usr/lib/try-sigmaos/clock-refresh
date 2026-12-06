@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Redraw Omarchy's bar clock in every desktop session."""
+"""Redraw SigmaOS's bar clock in every desktop session."""
 
 from pathlib import Path
 import pwd
@@ -7,24 +7,24 @@ import subprocess
 import sys
 import time
 
-# Past the minute, so the time Omarchy formats is already the new minute.
+# Past the minute, so the time SigmaOS formats is already the new minute.
 MINUTE_MARGIN_SECONDS = 0.25
 
 
 def refresh_desktops():
-    # The same action as Omarchy's timezone picker, in each user session.
+    # The same action as SigmaOS's timezone picker, in each user session.
     for user in pwd.getpwall():
         runtime = Path(f"/run/user/{user.pw_uid}")
         if 1000 <= user.pw_uid < 65534 and runtime.is_dir():
-            omarchy = Path(user.pw_dir) / ".local/share/omarchy"
-            if not omarchy.is_dir():
-                omarchy = Path("/usr/share/omarchy")
+            sigmaos = Path(user.pw_dir) / ".local/share/sigmaos"
+            if not sigmaos.is_dir():
+                sigmaos = Path("/usr/share/sigmaos")
             try:
                 subprocess.run(["runuser", "-u", user.pw_name, "--", "env",
                                 f"XDG_RUNTIME_DIR={runtime}",
                                 f"DBUS_SESSION_BUS_ADDRESS=unix:path={runtime}/bus",
-                                f"OMARCHY_PATH={omarchy}",
-                                "omarchy-shell", "-q", "omarchy.clock", "refresh"],
+                                f"SIGMAOS_PATH={sigmaos}",
+                                "sigmaos-shell", "-q", "sigmaos.clock", "refresh"],
                                check=False, timeout=5)
             except (OSError, subprocess.TimeoutExpired) as error:
                 print(f"Could not refresh {user.pw_name}'s clock: {error}", file=sys.stderr, flush=True)

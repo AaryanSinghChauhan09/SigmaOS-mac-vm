@@ -6,28 +6,28 @@ forward credentials to the Mac or create a separate passkey store.
 
 ## Requirements and setup
 
-The `try-omarchy` package ships the agent, its password dialog and the
-`try-omarchy-onepassword-touch-id@.service` unit, and depends on the Python
+The `try-sigmaos` package ships the agent, its password dialog and the
+`try-sigmaos-onepassword-touch-id@.service` unit, and depends on the Python
 GObject bindings, GTK 3 and polkit (PolkitAgent introspection). The unit stays
 off until you enable it.
 
-1. Pair Touch ID: enable **Touch ID for sudo** in the Omarchy menu
+1. Pair Touch ID: enable **Touch ID for sudo** in the SigmaOS menu
    (**Setup > Security**).
 2. Install 1Password (**Install > Service > 1Password**), sign in, and turn on
    **Settings > Security > Unlock using system authentication**. Lock and
    unlock once with the account password, and keep the app running.
-3. Choose **Setup > Security > Touch ID for 1Password** in the Omarchy menu, or
+3. Choose **Setup > Security > Touch ID for 1Password** in the SigmaOS menu, or
    run:
 
    ```sh
-   try-omarchy-onepassword-touch-id enable
+   try-sigmaos-onepassword-touch-id enable
    ```
 
 1Password's own policy still requires the account password after an app
 restart and when its password-confirmation interval expires.
 
 Then lock 1Password and use its fingerprint button. Focus the VM while approving
-the Mac's **Unlock 1Password in the focused Try Omarchy guest** prompt.
+the Mac's **Unlock 1Password in the focused Try SigmaOS guest** prompt.
 If Touch ID is denied or unavailable, a guest password dialog uses the standard
 polkit PAM session. The 1Password account-password option remains available.
 
@@ -42,7 +42,7 @@ Disable it from the same menu row, or without changing PAM or deleting the
 Touch ID enrollment:
 
 ```sh
-try-omarchy-onepassword-touch-id disable
+try-sigmaos-onepassword-touch-id disable
 ```
 
 Package updates replace the agent like any other file in the package; the

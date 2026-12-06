@@ -1,12 +1,12 @@
 #!/usr/bin/python3 -I
-"""Report this guest's Try Omarchy state to the Mac app.
+"""Report this guest's Try SigmaOS state to the Mac app.
 
-Writes one JSON object per line to the dev.tryomarchy.guest virtio port every
+Writes one JSON object per line to the dev.trysigmaos.guest virtio port every
 ten seconds and whenever the port reopens. The report is advisory: the app
 uses it to show versions and offer Update integrations. Nothing read from the
 port is acted on.
 
-Protocol 1 fields: protocol, package (try-omarchy version), omarchy (package
+Protocol 1 fields: protocol, package (try-sigmaos version), sigmaos (package
 version), channel, kernel {running, installed}, install (last package install
 requested by the app, if any).
 """
@@ -17,8 +17,8 @@ from pathlib import Path
 import subprocess
 import time
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.guest")
-INSTALL_STATE = Path("/var/lib/try-omarchy/package-install.json")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.guest")
+INSTALL_STATE = Path("/var/lib/try-sigmaos/package-install.json")
 PROTOCOL = 1
 
 
@@ -38,18 +38,21 @@ def channel():
         return None
     for line in text.splitlines():
         line = line.strip()
-        if line.startswith("Server") and "pkgs.omarchy.org/" in line:
-            return line.split("pkgs.omarchy.org/", 1)[1].split("/", 1)[0] or None
+        if not line.startswith("Server"):
+            continue
+        for host in ("pkgs.sigmaos.org/", "pkgs.omarchy.org/"):
+            if host in line:
+                return line.split(host, 1)[1].split("/", 1)[0] or None
     return None
 
 
 def report():
     value = {
         "protocol": PROTOCOL,
-        "package": package_version("try-omarchy"),
-        "omarchy": package_version("omarchy") or package_version("omarchy-dev"),
+        "package": package_version("try-sigmaos"),
+        "sigmaos": package_version("sigmaos") or package_version("sigmaos-dev"),
         "channel": channel(),
-        "kernel": {"running": os.uname().release, "installed": package_version("linux-omarchy")},
+        "kernel": {"running": os.uname().release, "installed": package_version("linux-sigmaos")},
     }
     try:
         value["install"] = json.loads(INSTALL_STATE.read_text())

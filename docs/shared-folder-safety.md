@@ -2,7 +2,7 @@
 
 The Mac share at `/mnt/mac` uses `cache=readahead`. It enables read-ahead file
 caching without `CACHE_WRITEBACK`, avoiding the writeback path implicated in
-[issue #281](https://github.com/omacom/try-omarchy/issues/281).
+[issue #281](https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/issues/281).
 [Linux's 9p documentation](https://www.kernel.org/doc/html/latest/filesystems/9p.html)
 defines `readahead` as cache mask `0x1`, while `mmap` is `0x5` and includes
 writeback. This policy applies regardless of the guest kernel version.
@@ -17,13 +17,13 @@ the project's contract tests do not reproduce kernel corruption.
 The [Linux 7.2.8 changelog](https://www.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.2.8)
 contains stable commit `9cd92e3392bd`, upstream `c60ae98c5aa6`, which updates
 `i_size` and `remote_i_size` after a 9p write extends the server file. The
-guest runs Omarchy's own `linux-omarchy` kernel and updates it with
-`omarchy update`, so check the running kernel with `uname -r` rather than
+guest runs SigmaOS's own `linux-sigmaos` kernel and updates it with
+`sigmaos update`, so check the running kernel with `uname -r` rather than
 inferring it from the Mac app version. The mount policy does not depend on it.
 
 ## How the share is mounted
 
-`omarchy-native-mac-share.service` from the `try-omarchy` package mounts the
+`sigmaos-native-mac-share.service` from the `try-sigmaos` package mounts the
 share before the display manager starts, only when the launcher exported one
 (9p mount tag `mac`):
 
@@ -32,15 +32,15 @@ mount -t 9p -o trans=virtio,version=9p2000.L,msize=1048576,cache=readahead mac /
 ```
 
 It never retries with `cache=mmap`. A user unit,
-`omarchy-native-mac-share-link.service`, links `~/<folder name>` to the
-mount at login. The folder name travels in the `tryomarchy.host` credential
-as `omarchy.shared_folder_name=<base64url>`.
+`sigmaos-native-mac-share-link.service`, links `~/<folder name>` to the
+mount at login. The folder name travels in the `trysigmaos.host` credential
+as `sigmaos.shared_folder_name=<base64url>`.
 
-Verify in an Omarchy terminal:
+Verify in an SigmaOS terminal:
 
 ```sh
 findmnt -n -t 9p -o SOURCE,TARGET,OPTIONS /mnt/mac
-systemctl status omarchy-native-mac-share.service --no-pager
+systemctl status sigmaos-native-mac-share.service --no-pager
 ```
 
 The mount should report source `mac` and `cache=readahead` or `cache=0x1`,

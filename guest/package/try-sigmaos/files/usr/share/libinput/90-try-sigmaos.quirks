@@ -3,6 +3,6 @@
 # discard that movement as touch jumps, so fast swipes would not scroll.
 # libinput has no generic switch for jump detection; this model flag only
 # turns it off: https://gitlab.freedesktop.org/libinput/libinput/-/issues/506
-[Try Omarchy Virtio Pinch Touchpad]
+[Try SigmaOS Virtio Pinch Touchpad]
 MatchName=QEMU Virtio Pinch Touchpad
 ModelLenovoX1Gen6Touchpad=1

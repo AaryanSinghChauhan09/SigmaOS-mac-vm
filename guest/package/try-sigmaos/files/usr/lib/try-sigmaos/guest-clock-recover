@@ -15,7 +15,7 @@ FORWARD_GAP_SECONDS = 5
 def recover():
     if os.geteuid() != 0:
         raise PermissionError("clock recovery requires root")
-    if "omarchy.qemu_virgl=1" not in Path("/run/try-omarchy/cmdline").read_text().split():
+    if "sigmaos.qemu_virgl=1" not in Path("/run/try-sigmaos/cmdline").read_text().split():
         return False
     # QEMU's PL031, which tracks host time across a pause. UEFI boots reach it
     # through the firmware's runtime services, so Linux names it rtc-efi.
@@ -38,7 +38,7 @@ def recover():
     print(f"Recovered guest clock forward by approximately {gap:.0f} seconds.", flush=True)
     # Restarted, so a refresh still waiting for its minute starts over now.
     subprocess.run(["/usr/bin/systemctl", "--no-block", "restart",
-                    "try-omarchy-clock-refresh.service"], check=True, timeout=5)
+                    "try-sigmaos-clock-refresh.service"], check=True, timeout=5)
     subprocess.run(["/usr/bin/systemctl", "--no-block", "try-restart",
                     "systemd-timesyncd.service"], check=True, timeout=5)
     return True

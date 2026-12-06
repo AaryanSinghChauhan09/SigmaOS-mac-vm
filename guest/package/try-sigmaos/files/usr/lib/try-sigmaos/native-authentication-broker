@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Root-only broker for signed Try Omarchy authentication approvals."""
+"""Root-only broker for signed Try SigmaOS authentication approvals."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ import time
 import uuid
 
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.authentication")
-STATE = Path("/var/lib/try-omarchy/native-authentication.json")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.authentication")
+STATE = Path("/var/lib/try-sigmaos/native-authentication.json")
 OPENSSL = Path("/usr/bin/openssl")
 PROTOCOL_VERSION = 3
 CURRENT_STATE_VERSIONS = frozenset({PROTOCOL_VERSION})
@@ -230,7 +230,7 @@ def authorization_payload(
     request: dict[str, object], response: dict[str, object]
 ) -> bytes:
     fields = [
-        "try-omarchy-native-authentication-v3",
+        "try-sigmaos-native-authentication-v3",
         request["guestId"],
         request["operation"],
         request["requestId"],
@@ -260,7 +260,7 @@ def public_key_pem(public_key: bytes) -> bytes:
 
 def verify_signature(public_key: bytes, signature: bytes, payload: bytes) -> bool:
     temporary_root = "/run" if Path("/run").is_dir() else None
-    with tempfile.TemporaryDirectory(prefix="try-omarchy-auth-", dir=temporary_root) as directory:
+    with tempfile.TemporaryDirectory(prefix="try-sigmaos-auth-", dir=temporary_root) as directory:
         key_path = Path(directory) / "host-key.pem"
         signature_path = Path(directory) / "approval.sig"
         key_path.write_bytes(public_key_pem(public_key))
@@ -431,7 +431,7 @@ def save_state(
 ) -> None:
     payload = (json.dumps(state_payload(public_key, guest_id), sort_keys=True) + "\n").encode("ascii")
     parent = path.parent
-    # /var/lib/try-omarchy is shared: the desktop user reads the time zone
+    # /var/lib/try-sigmaos is shared: the desktop user reads the time zone
     # policy there and checks that a pairing exists. Root-owned and writable by
     # root alone protects the pairing as well as 0700 did; the file is 0600.
     parent.mkdir(mode=0o755, parents=True, exist_ok=True)

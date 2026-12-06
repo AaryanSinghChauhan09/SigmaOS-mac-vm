@@ -75,7 +75,7 @@ static int apply_iso_swap(int linux_keycode)
 
 int main(void)
 {{
-    const char *expect = getenv("TRYOMARCHY_ISO_EXPECT");
+    const char *expect = getenv("TRYSIGMAOS_ISO_EXPECT");
     int grave = apply_iso_swap(KEY_GRAVE);
     int iso = apply_iso_swap(KEY_102ND);
     int other = apply_iso_swap(30);
@@ -100,11 +100,11 @@ int main(void)
                 check=True,
             )
             cases = (
-                ({"TRYOMARCHY_KEYBOARD": "iso", "TRYOMARCHY_ISO_EXPECT": "swap"},),
-                ({"TRYOMARCHY_KEYBOARD": "ansi", "TRYOMARCHY_ISO_EXPECT": "keep"},),
-                ({"TRYOMARCHY_KEYBOARD": "jis", "TRYOMARCHY_ISO_EXPECT": "keep"},),
-                ({"TRYOMARCHY_KEYBOARD": "", "TRYOMARCHY_ISO_EXPECT": "keep"},),
-                ({"TRYOMARCHY_ISO_EXPECT": "keep"},),
+                ({"TRYSIGMAOS_KEYBOARD": "iso", "TRYSIGMAOS_ISO_EXPECT": "swap"},),
+                ({"TRYSIGMAOS_KEYBOARD": "ansi", "TRYSIGMAOS_ISO_EXPECT": "keep"},),
+                ({"TRYSIGMAOS_KEYBOARD": "jis", "TRYSIGMAOS_ISO_EXPECT": "keep"},),
+                ({"TRYSIGMAOS_KEYBOARD": "", "TRYSIGMAOS_ISO_EXPECT": "keep"},),
+                ({"TRYSIGMAOS_ISO_EXPECT": "keep"},),
             )
             for (env,) in cases:
                 completed = subprocess.run(
@@ -129,8 +129,8 @@ int main(void)
     def test_runner_exports_helper_geometry(self) -> None:
         runner = RUNNER.read_text(encoding="utf-8")
         self.assertIn("--host-keyboard-geometry", runner)
-        self.assertIn('host_options+=" tryomarchy.keyboard=$keyboard"', runner)
-        self.assertIn("export TRYOMARCHY_KEYBOARD=$keyboard", runner)
+        self.assertIn('host_options+=" trysigmaos.keyboard=$keyboard"', runner)
+        self.assertIn("export TRYSIGMAOS_KEYBOARD=$keyboard", runner)
         self.assertNotIn("/usr/bin/swift", runner)
 
 

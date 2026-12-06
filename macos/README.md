@@ -13,16 +13,16 @@ Use the root Makefile for normal development:
 ```sh
 make runtime   # macos/.build/qemu-gpu-runtime
 make firmware  # macos/.build/firmware (edk2-aarch64-code.fd and its license)
-make app       # dist/app.noindex/Try Omarchy.app
+make app       # dist/app.noindex/Try SigmaOS.app
 make run
-make package   # signed and notarized dist/TryOmarchy.dmg and the kit
-make kit       # dist/kit.noindex/TryOmarchyKit.zip, ad-hoc signed (docs/vm-kit.md)
+make package   # signed and notarized dist/TrySigmaOS.dmg and the kit
+make kit       # dist/kit.noindex/TrySigmaOSKit.zip, ad-hoc signed (docs/vm-kit.md)
 make release   # prompt for version, tag, and build a signed/notarized DMG
 make release VERSION=vX.Y.Z  # explicit version without prompting
 make test
 ```
 
-`make app` ensures `dist/guest/` (the factory and the `try-omarchy` package),
+`make app` ensures `dist/guest/` (the factory and the `try-sigmaos` package),
 the staged QEMU runtime and the firmware are current first.
 
 The staged runtime is a complete, checksum-pinned Apple Silicon closure built
@@ -44,7 +44,7 @@ VirGL uses `debugoptimized` (`-O2`) with assertions enabled, retaining diagnosti
 without shipping an unoptimized graphics command path.
 
 To leave capacity for other host applications during a runtime rebuild, use
-`OMARCHY_RUNTIME_BUILD_JOBS=2 make runtime`. The override bounds Ninja compilation
+`SIGMAOS_RUNTIME_BUILD_JOBS=2 make runtime`. The override bounds Ninja compilation
 for VirGL, libslirp, and QEMU; otherwise Ninja selects its usual parallelism.
 See [performance profiling](../docs/performance.md) for CPU/memory accounting,
 reproducible measurements, and the current native-comparison limitations.
@@ -52,7 +52,7 @@ reproducible measurements, and the current native-comparison limitations.
 The [NAT socket-close fix](../docs/nat-socket-close.md) closes TCP sockets on a thread pool, so a slow host close doesn't block the VM's main loop.
 
 `make release` defaults to the maintainer's Developer ID Application identity
-and `try-omarchy` notarytool profile. It offers patch, minor, or major selection
+and `try-sigmaos` notarytool profile. It offers patch, minor, or major selection
 and direct version entry (or accepts `VERSION=vX.Y.Z`), ensures the guest and
 runtime are current, and creates an annotated release tag before building the
 app and DMG. It requires a clean checkout and reuses an existing tag only on the same
@@ -67,15 +67,15 @@ macos/build-app.sh \
   --dmg \
   --guest-dir dist/guest \
   --sign-identity "Developer ID Application: Example (TEAMID)" \
-  --notarize-profile try-omarchy
+  --notarize-profile try-sigmaos
 ```
 
-Local app builds appear as **Try Omarchy Dev**, with bundle ID
-`dev.tryomarchy.native.development`. They automatically select an installed
+Local app builds appear as **Try SigmaOS Dev**, with bundle ID
+`dev.trysigmaos.native.development`. They automatically select an installed
 Apple Development certificate (or Developer ID Application if no development
 certificate is available), so Accessibility, Camera, and Microphone grants can
 survive rebuilds after you grant them once. Production keeps
-`dev.tryomarchy.native` and its own privacy decisions. The first development
+`dev.trysigmaos.native` and its own privacy decisions. The first development
 build with this new identity needs fresh grants.
 
 `make build`, `make app`, and `make run` all use this development identity;
@@ -92,7 +92,7 @@ make run DEVELOPMENT_SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
 `make package` uses `PACKAGE_SIGN_IDENTITY` and `PACKAGE_NOTARY_PROFILE`, which
 default to the configured release credentials. It fails instead of producing
 an unnotarized fallback.
-Production assembly goes to `dist/release.noindex/Try Omarchy.app`, leaving the
+Production assembly goes to `dist/release.noindex/Try SigmaOS.app`, leaving the
 development bundle in place. Without an installed certificate, development
 stops with setup instructions instead of silently invalidating existing grants.
 Create an Apple Development certificate in Xcode to enable persistence, or use
@@ -102,7 +102,7 @@ to `dist/`. The generated app lives inside `dist/app.noindex/`, which keeps a
 development build from appearing beside an installed copy in Command-Space.
 
 Normal app launches and `make run` maintain one VM under
-`~/Library/Application Support/Try Omarchy/VM/v1`: its disk and UEFI variable
+`~/Library/Application Support/Try SigmaOS/VM/v1`: its disk and UEFI variable
 store in `shell/`, and the decompressed factory, kept once per factory, in
 `shell-factory/` (see [VM storage](../docs/architecture.md#vm-storage)). The
 VM boots its own kernel through UEFI and Limine and updates itself, so app
@@ -148,8 +148,8 @@ creates a fresh VM; a custom folder must be replaced by another VM or an empty
 folder.
 
 The choice is stored in the versioned `storage-location.json` file in
-`~/Library/Application Support/Try Omarchy`, outside any VM, and published to
-the launcher as `OMARCHY_QEMU_GPU_STATE_ROOT`. An inherited value still wins
+`~/Library/Application Support/Try SigmaOS`, outside any VM, and published to
+the launcher as `SIGMAOS_QEMU_GPU_STATE_ROOT`. An inherited value still wins
 and disables location changes in the launcher.
 
 The VM's other settings (resources, networking, port forwarding, the shared
@@ -162,10 +162,10 @@ they are not; an unreadable folder choice stops the launch rather than
 opening the default folder. Until the launcher has marked a new workspace, and
 for audio devices, settings stay in `UserDefaults`. Each older `UserDefaults`
 value moves into the files the first time a file lacks it, except into a
-workspace set by `OMARCHY_QEMU_GPU_STATE_ROOT`.
+workspace set by `SIGMAOS_QEMU_GPU_STATE_ROOT`.
 
 **Skip launcher** is stored in the versioned `launcher-settings.json` file at
-that workspace's root (normally `~/Library/Application Support/Try Omarchy/VM/v1`).
+that workspace's root (normally `~/Library/Application Support/Try SigmaOS/VM/v1`).
 It defaults to off when the file is missing, unreadable, or invalid. The old
 `startAutomatically` UserDefaults value is ignored; existing users must enable
 Skip launcher again. Release and development apps using the same workspace
@@ -184,9 +184,9 @@ To test the download with a development build, pass
 On the first launch of a factory, the launcher verifies the
 compressed disk's SHA-256 digest, checks free space, decompresses it into
 `shell-factory/`, and returns its zero blocks to APFS
-(`omarchy-vm-helper --sparsify`). Every new VM is an APFS clone of that file.
+(`sigmaos-vm-helper --sparsify`). Every new VM is an APFS clone of that file.
 A disposable session clones the same file into its own temporary folder
-(`OMARCHY_QEMU_GPU_FACTORY_CACHE`). The launcher refuses storage folders that
+(`SIGMAOS_QEMU_GPU_FACTORY_CACHE`). The launcher refuses storage folders that
 are not APFS, not owned by the user, or too broad, before it touches them.
 
 The Resources editor stores CPU count, RAM, and an optional maximum disk capacity in the versioned
@@ -198,23 +198,23 @@ from 4 through all host cores. Memory recommends 8 GiB on hosts with at least
 performance note. Saved values that no longer
 fit resolve independently to their defaults without rewriting storage.
 
-The app exports `OMARCHY_QEMU_GPU_CPUS` and the established
-`OMARCHY_QEMU_GPU_MEMORY_MIB`, replacing inherited overrides with the displayed
+The app exports `SIGMAOS_QEMU_GPU_CPUS` and the established
+`SIGMAOS_QEMU_GPU_MEMORY_MIB`, replacing inherited overrides with the displayed
 selection. The launcher validates these before touching VM storage. Direct
 script invocations retain the 2048 MiB minimum and the 4 GiB host floor for
-allocations above the default. The optional `OMARCHY_QEMU_GPU_DISK_GIB` selects up to 8192 GiB of sparse
+allocations above the default. The optional `SIGMAOS_QEMU_GPU_DISK_GIB` selects up to 8192 GiB of sparse
 capacity. New resource settings default to 64 GiB; existing saved preferences
 without a disk maximum retain their capacity. Use Defaults selects at least
 64 GiB and never reduces a larger existing disk. The launcher grows the disk
 file sparsely under the VM's lock and never shrinks it;
-`try-omarchy-grow-root.service` grows the root partition and btrfs to fill the
+`try-sigmaos-grow-root.service` grows the root partition and btrfs to fill the
 disk at boot. Storage-only resets strip all three resource keys. Changes apply on the next launch without rebuilding
 or re-signing the app.
 
 Port forwarding is one versioned generic mapping list. The editor's **Add SSH**
 action only inserts the ordinary TCP `2222 → 22` preset; users may edit it like
 any other mapping. The signed shell parser remains the sole QEMU `hostfwd`
-builder and derives the boot's `tryomarchy.ssh_access=1` setting only from a
+builder and derives the boot's `trysigmaos.ssh_access=1` setting only from a
 fully valid TCP mapping to guest port 22. No SSH-specific preference, port probe, status code, or
 parallel forwarding path exists.
 

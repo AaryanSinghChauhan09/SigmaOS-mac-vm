@@ -1,10 +1,10 @@
 # Units are enabled through presets on first install; later upgrades keep the
 # administrator's choices. systemd and udev reload through their own pacman hooks.
-_units='try-omarchy-host-config.service try-omarchy-grow-root.service try-omarchy-ssh-access.service try-omarchy-guest-status.service
-try-omarchy-package-install.service omarchy-native-battery-bridge.service omarchy-native-mac-share.service
-try-omarchy-locale.service try-omarchy-timezone.service try-omarchy-clock-recovery.timer'
-_user_units='omarchy-native-audio-bridge.service omarchy-native-camera-bridge.service
-omarchy-native-clipboard-bridge.service omarchy-native-mac-share-link.service try-omarchy-session.service'
+_units='try-sigmaos-host-config.service try-sigmaos-grow-root.service try-sigmaos-ssh-access.service try-sigmaos-guest-status.service
+try-sigmaos-package-install.service sigmaos-native-battery-bridge.service sigmaos-native-mac-share.service
+try-sigmaos-locale.service try-sigmaos-timezone.service try-sigmaos-clock-recovery.timer'
+_user_units='sigmaos-native-audio-bridge.service sigmaos-native-camera-bridge.service
+sigmaos-native-clipboard-bridge.service sigmaos-native-mac-share-link.service try-sigmaos-session.service'
 
 # logind rereads its drop-ins (the power-key policy) on SIGHUP.
 _reload_logind() {
@@ -12,7 +12,7 @@ _reload_logind() {
 }
 
 # The guest's clock follows NTP between Mac sleeps (guest-clock-recover
-# restarts it after one); stock Omarchy doesn't enable it.
+# restarts it after one); stock SigmaOS doesn't enable it.
 _enable_ntp() {
   systemctl enable --now systemd-timesyncd.service >/dev/null 2>&1 || true
 }
@@ -29,8 +29,8 @@ _rebuild_limine() {
 # VMs set up with an earlier package still boot the factory build's entry
 # first (factory-boot-entry); later ones drop it after first-boot setup.
 _remove_factory_boot_entry() {
-  [ -x /usr/lib/try-omarchy/factory-boot-entry ] || return 0
-  /usr/lib/try-omarchy/factory-boot-entry || true
+  [ -x /usr/lib/try-sigmaos/factory-boot-entry ] || return 0
+  /usr/lib/try-sigmaos/factory-boot-entry || true
 }
 
 post_install() {
@@ -51,7 +51,7 @@ post_upgrade() {
   # owner provisioning, before logind granted the desktop's device access.
   # Rebuild enabled global links for their new graphical-session target;
   # leave disabled or masked units alone.
-  for unit in omarchy-native-audio-bridge.service omarchy-native-camera-bridge.service; do
+  for unit in sigmaos-native-audio-bridge.service sigmaos-native-camera-bridge.service; do
     if [ "$(systemctl --global is-enabled "$unit" 2>/dev/null)" = enabled ]; then
       systemctl --global reenable "$unit" >/dev/null 2>&1 || true
     fi
@@ -71,7 +71,7 @@ post_upgrade() {
   # before the desktop starts: run the new one so this boot already has the
   # camera cutouts, the display layout and the panel's output it writes.
   if [ "$(vercmp "$2" 0.1.0-39)" -lt 0 ]; then
-    systemctl try-restart try-omarchy-host-config.service >/dev/null 2>&1 || true
+    systemctl try-restart try-sigmaos-host-config.service >/dev/null 2>&1 || true
   fi
   _reload_logind
 }

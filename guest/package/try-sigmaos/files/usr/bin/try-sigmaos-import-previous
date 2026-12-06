@@ -1,27 +1,27 @@
 #!/bin/bash
 #
-# Copy files from a VM made by an earlier direct-boot version of Try Omarchy
+# Copy files from a VM made by an earlier direct-boot version of Try SigmaOS
 # into this one. The app attaches that VM's disk read-only (serial
-# omarchy-previous) while it is still in the storage folder; it is never
+# sigmaos-previous) while it is still in the storage folder; it is never
 # booted or changed.
 #
-#   try-omarchy-import-previous [--dry-run] [--from <user>]
-#   try-omarchy-import-previous --packages   install packages the old VM had
-#   try-omarchy-import-previous --open       mount it read-only to browse
-#   try-omarchy-import-previous --close
+#   try-sigmaos-import-previous [--dry-run] [--from <user>]
+#   try-sigmaos-import-previous --packages   install packages the old VM had
+#   try-sigmaos-import-previous --open       mount it read-only to browse
+#   try-sigmaos-import-previous --close
 #
 # Files are copied into the home folder and never replace one that exists:
 # every visible file and folder, plus SSH and GnuPG keys, Git and GitHub CLI
 # settings, fonts and a few credential folders. The old ~/.config is not
-# copied, since it was written for an older Omarchy; --open shows it, and
+# copied, since it was written for an older SigmaOS; --open shows it, and
 # everything else, to copy by hand.
 
 set -euo pipefail
 
-device=${TRY_OMARCHY_PREVIOUS_DEVICE:-/dev/disk/by-id/virtio-omarchy-previous}
-mount_point=${TRY_OMARCHY_PREVIOUS_MOUNT:-/run/try-omarchy/previous-vm}
-sudo=${TRY_OMARCHY_SUDO-sudo}
-# Settings that do not depend on the Omarchy version, relative to the home.
+device=${TRY_SIGMAOS_PREVIOUS_DEVICE:-/dev/disk/by-id/virtio-sigmaos-previous}
+mount_point=${TRY_SIGMAOS_PREVIOUS_MOUNT:-/run/try-sigmaos/previous-vm}
+sudo=${TRY_SIGMAOS_SUDO-sudo}
+# Settings that do not depend on the SigmaOS version, relative to the home.
 dotfiles=(.ssh .gnupg .gitconfig .config/git .config/gh .local/share/fonts .password-store .aws .kube)
 
 usage() {
@@ -44,7 +44,7 @@ while (($#)); do
 done
 
 say() { printf '%s\n' "$*"; }
-fail() { printf 'try-omarchy-import-previous: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'try-sigmaos-import-previous: %s\n' "$*" >&2; exit 1; }
 
 ((EUID != 0)) || fail "run this as yourself, not as root; it asks for sudo when it needs it"
 
@@ -105,7 +105,7 @@ if [[ $action == packages ]]; then
     END { out() }' "$mount_point"/var/lib/pacman/local/*/desc | sort -u)
   chosen=()
   for name in $explicit; do
-    [[ ! $name =~ ^linux(-aarch64)?(-headers)?$ && $name != try-omarchy* ]] || continue
+    [[ ! $name =~ ^linux(-aarch64)?(-headers)?$ && $name != try-sigmaos* ]] || continue
     when=$(grep -F "] [ALPM] installed $name (" "$log" | tail -n 1 | sed -n 's/^\[\([^]]*\)\].*/\1/p')
     [[ -n $when ]] && (($(date -d "$when" +%s) > since)) && chosen+=("$name")
   done
@@ -152,6 +152,6 @@ if ((dry_run)); then
 fi
 say
 say "Done. Packages the previous VM had can be installed with:"
-say "  try-omarchy-import-previous --packages"
+say "  try-sigmaos-import-previous --packages"
 say "Its other settings stay readable with --open. Once you have everything,"
 say "delete the disks folder from the VM storage folder on the Mac to detach it."

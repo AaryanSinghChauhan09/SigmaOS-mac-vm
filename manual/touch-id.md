@@ -1,13 +1,13 @@
 # Touch ID
 
-Use the Mac's Touch ID inside Omarchy. Both integrations are off until you turn them on.
+Use the Mac's Touch ID inside SigmaOS. Both integrations are off until you turn them on.
 
 ## sudo
 
-1. Choose **Setup → Security → Touch ID for sudo** in the Omarchy menu, or run `try-omarchy-touch-id`.
-2. Enter your Omarchy password once, then confirm with Touch ID.
+1. Choose **Setup → Security → Touch ID for sudo** in the SigmaOS menu, or run `try-sigmaos-touch-id`.
+2. Enter your SigmaOS password once, then confirm with Touch ID.
 
-After that, `sudo` asks for Touch ID while the Omarchy window is in front. If Touch ID is cancelled or unavailable, `sudo` asks for your password as usual. The same menu can test, re-pair or turn it off.
+After that, `sudo` asks for Touch ID while the SigmaOS window is in front. If Touch ID is cancelled or unavailable, `sudo` asks for your password as usual. The same menu can test, re-pair or turn it off.
 
 Re-pair after you start a new VM, move the VM to another Mac or macOS account, or change your enrolled fingerprints.
 

@@ -416,7 +416,7 @@ static int __init tob_init(void)
 	struct power_supply_config config = {};
 	int error;
 
-	tob_pdev = platform_device_register_simple("try-omarchy-battery", -1,
+	tob_pdev = platform_device_register_simple("try-sigmaos-battery", -1,
 						   NULL, 0);
 	if (IS_ERR(tob_pdev))
 		return PTR_ERR(tob_pdev);
@@ -460,7 +460,7 @@ static void __exit tob_exit(void)
 module_init(tob_init);
 module_exit(tob_exit);
 
-MODULE_AUTHOR("Try Omarchy");
+MODULE_AUTHOR("Try SigmaOS");
 MODULE_DESCRIPTION("Mirror the host Mac's battery as guest BAT0/ADP0");
 MODULE_LICENSE("GPL");
 MODULE_VERSION("1.3.0");

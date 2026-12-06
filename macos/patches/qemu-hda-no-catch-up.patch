@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] hda-codec: no catch-up after a stalled main loop (pacing)
 
 What: the HDA output timer stops taking a stalled main loop's missed guest
@@ -7,7 +7,7 @@ then), the guest's audio is taken at most 1/32 faster than real time plus a
 small burst (B_SIZE / 8); a debt beyond that is forgiven, so the guest's
 clock pauses during a stall and QEMU's own ring covers it. New codec
 property pace (default on); pace=off is QEMU's behaviour. QEMU's log says
-"Try Omarchy: HDA sound pacing on|off"; trace event hda_audio_pace_forgive.
+"Try SigmaOS: HDA sound pacing on|off"; trace event hda_audio_pace_forgive.
 
 Why: when the main loop stalls for S ms (virgl compiling shaders: 50-80 ms;
 a Mac with every core busy), the backend keeps playing from QEMU's ring, and
@@ -30,7 +30,7 @@ track's notes have the runs.
 
 Adapted from OmacVM's patch of the same name (MIT,
 https://github.com/gillesgoetsch/OmacVM), with its log lines and
-environment variable renamed for Try Omarchy.
+environment variable renamed for Try SigmaOS.
 
 --- a/hw/audio/hda-codec.c
 +++ b/hw/audio/hda-codec.c
@@ -153,7 +153,7 @@ environment variable renamed for Try Omarchy.
      a->desc = desc;
      a->name = object_get_typename(OBJECT(a));
 +    /* Say which way the sound is paced (QEMU's log). */
-+    info_report("Try Omarchy: HDA sound pacing %s", a->pace ? "on" : "off");
++    info_report("Try SigmaOS: HDA sound pacing %s", a->pace ? "on" : "off");
      dprint(a, 1, "%s: cad %d\n", __func__, a->hda.cad);
  
      for (i = 0; i < a->desc->nnodes; i++) {

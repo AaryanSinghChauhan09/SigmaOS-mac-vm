@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: follow the Mac input source and its Caps Lock switch
 
-Applies after the Try Omarchy Cocoa input patches.
+Applies after the Try SigmaOS Cocoa input patches.
 
 On a Mac with a Korean input source, Caps Lock is the 한/영 key: a short
 press switches the input source and a long press locks capitals. Before
@@ -16,7 +16,7 @@ and undoes it for a short press, so every Caps Lock state seen during
 the press flickers. A long press is confirmed by a 0xff event that is
 flagged and locked, and moves the Mac to ABC.
 
-When the launcher sets TRYOMARCHY_CAPS_LOCK=hangul (Korean is the Mac's
+When the launcher sets TRYSIGMAOS_CAPS_LOCK=hangul (Korean is the Mac's
 only non-Latin input method) or input-method (others are enabled):
 
 - The full-grab tap handles the kVK_CapsLock and 0xff events and passes
@@ -25,7 +25,7 @@ only non-Latin input method) or input-method (others are enabled):
   locking capitals.
 - The guest's input method follows the Mac input source with absolute
   keys: Henkan when the Mac's source is an input mode that cannot type
-  ASCII, Muhenkan otherwise. Omarchy's Fcitx profile already uses them to
+  ASCII, Muhenkan otherwise. SigmaOS's Fcitx profile already uses them to
   activate and deactivate the input method. They are sent at the selected
   input source notification while the VM window is key and at the next
   key after it becomes key. In hangul mode they are sent again before a
@@ -74,7 +74,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 +
 +/*
 + * On a Mac with a non-Latin input method, Caps Lock can switch input source:
-+ * on Korean Macs it is the 한/영 key. The launcher sets TRYOMARCHY_CAPS_LOCK
++ * on Korean Macs it is the 한/영 key. The launcher sets TRYSIGMAOS_CAPS_LOCK
 + * to hangul when Korean is the Mac's only such input method, and to
 + * input-method when there are others. None of this is documented by Apple; it
 + * follows what macOS was measured to do on a Korean Mac:
@@ -113,7 +113,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 +    const char *mode;
 +
 +    if (cocoa_caps_lock_mode_cached < 0) {
-+        mode = getenv("TRYOMARCHY_CAPS_LOCK");
++        mode = getenv("TRYSIGMAOS_CAPS_LOCK");
 +        cocoa_caps_lock_mode_cached =
 +            mode == NULL ? COCOA_CAPS_LOCK_MODE_OFF :
 +            strcmp(mode, "hangul") == 0 ? COCOA_CAPS_LOCK_MODE_HANGUL :
@@ -181,7 +181,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 +
 +/*
 + * Tells the guest which side the Mac input source is on, as an absolute key:
-+ * Omarchy's Fcitx profile activates the input method on Henkan and
++ * SigmaOS's Fcitx profile activates the input method on Henkan and
 + * deactivates it on Muhenkan, and the stock XKB maps both on every layout.
 + * A toggle could not be used: Fcitx keeps a state per window and a lone Shift
 + * also toggles it, so any count of the guest's state went wrong. Active is

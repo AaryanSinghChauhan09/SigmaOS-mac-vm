@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: preserve precise macOS scrolling through virtio input
 
 Use AppKit's point-precise scrolling deltas for trackpads, retain fractional
@@ -276,11 +276,11 @@ index e76aa4c..4f0ed20 100644
 +# Position or high-resolution wheel axis of a pointer input device.
 +#
 +# @wheel: vertical high-resolution wheel movement in Linux v120 units
-+#     (Try Omarchy downstream)
++#     (Try SigmaOS downstream)
 +#
 +# @hwheel: horizontal high-resolution wheel movement in Linux v120
 +#     units
-+#     (Try Omarchy downstream)
++#     (Try SigmaOS downstream)
  #
  # Since: 2.0
  ##

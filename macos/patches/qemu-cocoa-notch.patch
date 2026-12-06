@@ -1,13 +1,13 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: full screen beside the camera notch
 
-Applies after the other Try Omarchy Cocoa patches.
+Applies after the other Try SigmaOS Cocoa patches.
 
 On a MacBook with a camera notch, AppKit's full screen puts the window below
 the housing and leaves the strip beside it to the menu bar, painted black by
 the window server's menu bar window (level 24) even when the menu bar is
-hidden. The guest is told where the housing is (the try-omarchy package
-describes it in Omarchy's display-cutouts.json, so Omarchy's own bar grows
+hidden. The guest is told where the housing is (the try-sigmaos package
+describes it in SigmaOS's display-cutouts.json, so SigmaOS's own bar grows
 past it), so the VM can use the whole panel:
 
 - AppKit asks its full-screen content controller whether to reserve the
@@ -39,7 +39,7 @@ past it), so the VM can use the whole panel:
 
 Screens without a housing (external displays, Macs without a notch, the
 built-in panel's modes below the camera) report no safe-area inset, so full
-screen stays as AppKit lays it out there. TRYOMARCHY_NOTCH=0 keeps full screen below the housing
+screen stays as AppKit lays it out there. TRYSIGMAOS_NOTCH=0 keeps full screen below the housing
 everywhere. QEMU's log says when full screen covers the strip.
 
 --- a/ui/cocoa.m
@@ -97,7 +97,7 @@ everywhere. QEMU's log says when full screen covers the strip.
 +/*
 + * The strip AppKit keeps clear of a camera housing at the top of this screen,
 + * in points, or 0: external displays, Macs without a notch and the built-in
-+ * panel's modes below the camera have none. TRYOMARCHY_NOTCH=0 reports none
++ * panel's modes below the camera have none. TRYSIGMAOS_NOTCH=0 reports none
 + * anywhere, which keeps AppKit's full screen below the housing.
 + */
 +static CGFloat cocoa_notch_strip(NSScreen *screen)
@@ -203,7 +203,7 @@ everywhere. QEMU's log says when full screen covers the strip.
 +    }
 +    if (!method || strcmp(method_getTypeEncoding(method), "B16@0:8") != 0) {
 +        notch_panel_enabled = false;
-+        info_report("Try Omarchy: full screen stays below the camera strip "
++        info_report("Try SigmaOS: full screen stays below the camera strip "
 +                    "(AppKit's full-screen menu bar reservation changed)");
 +        return;
 +    }
@@ -255,11 +255,11 @@ everywhere. QEMU's log says when full screen covers the strip.
 +
 +        notchCovered = covered;
 +        if (covered) {
-+            info_report("Try Omarchy: full screen covers the camera strip "
++            info_report("Try SigmaOS: full screen covers the camera strip "
 +                        "(%gx%g points, strip %g)", size.width, size.height,
 +                        cocoa_notch_strip([window screen]));
 +        } else {
-+            info_report("Try Omarchy: full screen no longer covers the camera strip");
++            info_report("Try SigmaOS: full screen no longer covers the camera strip");
 +        }
 +    }
 +}
@@ -511,10 +511,10 @@ everywhere. QEMU's log says when full screen covers the strip.
                          opts->u.cocoa.full_grab;
      immersive_mode_enabled = !opts->u.cocoa.has_immersive ||
                               opts->u.cocoa.immersive;
-+    notch_panel_enabled = !getenv("TRYOMARCHY_NOTCH") ||
-+                          strcmp(getenv("TRYOMARCHY_NOTCH"), "0") != 0;
++    notch_panel_enabled = !getenv("TRYSIGMAOS_NOTCH") ||
++                          strcmp(getenv("TRYSIGMAOS_NOTCH"), "0") != 0;
 +    if (!notch_panel_enabled) {
-+        info_report("Try Omarchy: full screen stays below the camera strip (TRYOMARCHY_NOTCH=0)");
++        info_report("Try SigmaOS: full screen stays below the camera strip (TRYSIGMAOS_NOTCH=0)");
 +    }
 +    cocoa_notch_hook_install();
  

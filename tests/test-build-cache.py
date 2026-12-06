@@ -20,7 +20,7 @@ from unittest.mock import patch
 REPOSITORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY / "scripts"))
 SPEC = importlib.util.spec_from_file_location(
-    "try_omarchy_build_cache", REPOSITORY / "scripts/build-cache.py"
+    "try_sigmaos_build_cache", REPOSITORY / "scripts/build-cache.py"
 )
 assert SPEC is not None and SPEC.loader is not None
 build_cache = importlib.util.module_from_spec(SPEC)
@@ -37,20 +37,20 @@ FAKE_FACTORY = textwrap.dedent(
     def write_fake_factory(output, label):
         output.mkdir(parents=True, exist_ok=True)
         disk = f"disk {label}\n".encode()
-        (output / "omarchy-aarch64-edge.img.zst").write_bytes(disk)
+        (output / "sigmaos-aarch64-edge.img.zst").write_bytes(disk)
         factory = {
             "format": 1, "kind": "upstream-shell-factory", "boot": "uefi-limine",
-            "compressed": {"path": "omarchy-aarch64-edge.img.zst", "sha256": hashlib.sha256(disk).hexdigest()},
+            "compressed": {"path": "sigmaos-aarch64-edge.img.zst", "sha256": hashlib.sha256(disk).hexdigest()},
         }
         (output / "factory.json").write_text(json.dumps(factory) + "\n")
-        (output / "packages.txt").write_text(f"omarchy {label}\n")
+        (output / "packages.txt").write_text(f"sigmaos {label}\n")
         (output / "unavailable.txt").write_text("")
-        names = ["factory.json", "omarchy-aarch64-edge.img.zst", "packages.txt", "unavailable.txt"]
+        names = ["factory.json", "sigmaos-aarch64-edge.img.zst", "packages.txt", "unavailable.txt"]
         (output / "SHA256SUMS").write_text("".join(
             f"{hashlib.sha256((output / name).read_bytes()).hexdigest()}  {name}\n" for name in names
         ))
         (output / "packages").mkdir(exist_ok=True)
-        (output / "packages/try-omarchy-0.1.0-1-aarch64.pkg.tar.zst").write_text(label)
+        (output / "packages/try-sigmaos-0.1.0-1-aarch64.pkg.tar.zst").write_text(label)
     """
 )
 
@@ -80,7 +80,7 @@ class BuildCacheTests(unittest.TestCase):
     def test_app_fingerprint_tracks_the_bundled_package_and_firmware(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            package = root / "dist/guest/packages/try-omarchy-0.1.0-1-aarch64.pkg.tar.zst"
+            package = root / "dist/guest/packages/try-sigmaos-0.1.0-1-aarch64.pkg.tar.zst"
             firmware = root / "macos/.build/firmware/edk2-aarch64-code.fd"
             for path in (package, firmware):
                 path.parent.mkdir(parents=True)
@@ -136,12 +136,12 @@ class BuildCacheTests(unittest.TestCase):
         app = dry_run.index(" app --")
         self.assertLess(package, guest)
         self.assertIn("--factory-only", dry_run[guest:runtime])
-        self.assertIn('OMARCHY_DOWNLOAD_CACHE="' + str(REPOSITORY / ".build/downloads") + '"', dry_run)
+        self.assertIn('SIGMAOS_DOWNLOAD_CACHE="' + str(REPOSITORY / ".build/downloads") + '"', dry_run)
         self.assertLess(guest, runtime)
         self.assertLess(runtime, app)
         self.assertIn("Build output:", dry_run)
         self.assertIn(
-            str(REPOSITORY / "dist/app.noindex/Try Omarchy.app"), dry_run
+            str(REPOSITORY / "dist/app.noindex/Try SigmaOS.app"), dry_run
         )
 
         forced = subprocess.run(
@@ -152,7 +152,7 @@ class BuildCacheTests(unittest.TestCase):
             stderr=subprocess.STDOUT,
             text=True,
         ).stdout
-        self.assertEqual(4, forced.count('OMARCHY_FORCE_BUILD="1"'))
+        self.assertEqual(4, forced.count('SIGMAOS_FORCE_BUILD="1"'))
         self.assertIn("stage-uefi-firmware.sh", forced)
 
         invalid_release = subprocess.run(
@@ -170,17 +170,17 @@ class BuildCacheTests(unittest.TestCase):
         build_script = (REPOSITORY / "macos/build-app.sh").read_text()
         open_script = (REPOSITORY / "macos/open-qemu-gpu.sh").read_text()
         self.assertIn(
-            'app="$repo_dir/dist/app.noindex/Try Omarchy.app"',
+            'app="$repo_dir/dist/app.noindex/Try SigmaOS.app"',
             build_script,
         )
         self.assertIn(
-            'legacy_app="$repo_dir/dist/Try Omarchy.app"',
+            'legacy_app="$repo_dir/dist/Try SigmaOS.app"',
             build_script,
         )
         self.assertIn('rm -rf -- "$legacy_app"', build_script)
         self.assertNotIn(".metadata_never_index", build_script)
         self.assertIn(
-            'app="$repo_dir/dist/app.noindex/Try Omarchy.app"',
+            'app="$repo_dir/dist/app.noindex/Try SigmaOS.app"',
             open_script,
         )
 
@@ -238,10 +238,10 @@ class BuildCacheTests(unittest.TestCase):
     def test_a_package_change_rebuilds_the_package_not_the_factory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            recipe = root / "guest/package/try-omarchy/PKGBUILD"
-            script = root / "guest/package/try-omarchy/files/usr/lib/try-omarchy/menu-entries"
-            console = root / "guest/package/try-omarchy/files/etc/limine-entry-tool.d/50-console.conf"
-            initramfs = root / "guest/package/try-omarchy/files/etc/mkinitcpio.conf.d/90-vm.conf"
+            recipe = root / "guest/package/try-sigmaos/PKGBUILD"
+            script = root / "guest/package/try-sigmaos/files/usr/lib/try-sigmaos/menu-entries"
+            console = root / "guest/package/try-sigmaos/files/etc/limine-entry-tool.d/50-console.conf"
+            initramfs = root / "guest/package/try-sigmaos/files/etc/mkinitcpio.conf.d/90-vm.conf"
             for path in (recipe, script, console, initramfs, root / "guest/factory/build-image.sh"):
                 path.parent.mkdir(parents=True, exist_ok=True)
             recipe.write_text("pkgrel=1\ndepends=(\n  'bash'\n)\noptdepends=(\n  'wf-recorder: x'\n)\n")
@@ -289,14 +289,14 @@ class BuildCacheTests(unittest.TestCase):
                 pinned_download_from_cache {'0' * 64} "{work}/out/other.tar.gz" || echo "wrong pin misses"
             """
             result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True,
-                                    env={**os.environ, "OMARCHY_DOWNLOAD_CACHE": str(work / "cache")})
+                                    env={**os.environ, "SIGMAOS_DOWNLOAD_CACHE": str(work / "cache")})
             self.assertEqual(result.stdout.split("\n")[:2], ["hit", "wrong pin misses"])
             self.assertEqual((work / "cache/qemu-1.tar.gz").read_bytes(), b"pinned archive\n")
             # A corrupted cache entry is never used.
             (work / "cache/qemu-1.tar.gz").write_bytes(b"tampered\n")
             missed = subprocess.run(["bash", "-c", script.replace("pinned_download_to_cache", ": ")],
                                     capture_output=True, text=True, check=True,
-                                    env={**os.environ, "OMARCHY_DOWNLOAD_CACHE": str(work / "cache")})
+                                    env={**os.environ, "SIGMAOS_DOWNLOAD_CACHE": str(work / "cache")})
             self.assertNotIn("hit", missed.stdout)
 
     def test_guest_validation_checks_manifest_and_successful_output_snapshot(
@@ -319,7 +319,7 @@ class BuildCacheTests(unittest.TestCase):
             package.write_text("rebuilt package")
             self.assertEqual(snapshot, build_cache.validate_guest(root, {"outputs": snapshot}))
 
-            artifact = output / "omarchy-aarch64-edge.img.zst"
+            artifact = output / "sigmaos-aarch64-edge.img.zst"
             metadata = artifact.stat()
             os.utime(artifact, ns=(metadata.st_atime_ns, metadata.st_mtime_ns + 1))
             with self.assertRaisesRegex(build_cache.CacheError, "metadata changed"):
@@ -333,19 +333,19 @@ class BuildCacheTests(unittest.TestCase):
                 build_cache.validate_guest(root, None)
 
             namespace["write_fake_factory"](output, "two")
-            (package.parent / "try-omarchy-0.1.0-2-aarch64.pkg.tar.zst").write_text("second")
-            with self.assertRaisesRegex(build_cache.CacheError, "exactly one try-omarchy package"):
+            (package.parent / "try-sigmaos-0.1.0-2-aarch64.pkg.tar.zst").write_text("second")
+            with self.assertRaisesRegex(build_cache.CacheError, "exactly one try-sigmaos package"):
                 build_cache.validate_guest(root, None)
 
     def test_app_validation_requires_packaged_icon(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            app = root / "dist/app.noindex/Try Omarchy.app"
+            app = root / "dist/app.noindex/Try SigmaOS.app"
             for relative in (
-                "Contents/MacOS/omarchy-vm-helper",
-                "Contents/Resources/runtime/bin/Try Omarchy",
+                "Contents/MacOS/sigmaos-vm-helper",
+                "Contents/Resources/runtime/bin/Try SigmaOS",
                 "Contents/Resources/guest/factory.json",
-                "Contents/Resources/guest/omarchy-aarch64-edge.img.zst",
+                "Contents/Resources/guest/sigmaos-aarch64-edge.img.zst",
                 "Contents/Resources/firmware/edk2-aarch64-code.fd",
             ):
                 path = app / relative
@@ -449,7 +449,7 @@ class BuildCacheTests(unittest.TestCase):
             invoke(force=True)
             self.assertEqual("3", (root / "build-count").read_text().strip())
 
-            with (root / "dist/guest/omarchy-aarch64-edge.img.zst").open("ab") as stream:
+            with (root / "dist/guest/sigmaos-aarch64-edge.img.zst").open("ab") as stream:
                 stream.write(b"tampered")
             invoke()
             self.assertEqual("4", (root / "build-count").read_text().strip())

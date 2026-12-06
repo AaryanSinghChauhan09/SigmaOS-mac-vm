@@ -20,8 +20,8 @@ Each run's results, screenshots and logs are in `.build/e2e/<time>/`.
 1. Start the kept VM with the built app's launcher. Point it at the VM's folder and forward a free port to SSH:
 
    ```sh
-   OMARCHY_QEMU_GPU_STATE_ROOT=<vm>/state OMARCHY_QEMU_GPU_PORT_FORWARDS=tcp:<port>:22 \
-     "dist/app.noindex/Try Omarchy.app/Contents/Resources/scripts/run-qemu-gpu.sh"
+   SIGMAOS_QEMU_GPU_STATE_ROOT=<vm>/state SIGMAOS_QEMU_GPU_PORT_FORWARDS=tcp:<port>:22 \
+     "dist/app.noindex/Try SigmaOS.app/Contents/Resources/scripts/run-qemu-gpu.sh"
    ```
 
 2. Log in as root: `ssh -i <vm>/ssh-key -p <port> root@127.0.0.1`.
@@ -32,7 +32,7 @@ Each run's results, screenshots and logs are in `.build/e2e/<time>/`.
 
 - **Boot problems:** the guest console log is `console.log` in the VM's folder.
 - **Inside the guest:** `journalctl -b` for the system, and `journalctl --user -b` for the desktop user.
-- **To see what the launcher would run:** `OMARCHY_QEMU_GPU_DRY_RUN=1` prints the QEMU command and the host settings without starting anything.
+- **To see what the launcher would run:** `SIGMAOS_QEMU_GPU_DRY_RUN=1` prints the QEMU command and the host settings without starting anything.
 
 ## Clean up
 

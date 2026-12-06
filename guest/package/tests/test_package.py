@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract tests for the try-omarchy guest package (guest/package)."""
+"""Contract tests for the try-sigmaos guest package (guest/package)."""
 
 import configparser
 import importlib.machinery
@@ -15,9 +15,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-PACKAGE = Path(__file__).resolve().parents[1] / "try-omarchy"
+PACKAGE = Path(__file__).resolve().parents[1] / "try-sigmaos"
 FILES = PACKAGE / "files"
-LIB = FILES / "usr/lib/try-omarchy"
+LIB = FILES / "usr/lib/try-sigmaos"
 
 
 def run(script, *args, env=None, check=True):
@@ -38,54 +38,54 @@ class PackageLayout(unittest.TestCase):
                 self.assertNotIn("/proc/cmdline", text, relative)
 
     def test_only_owned_paths(self):
-        # The package never ships into Omarchy's trees or the user skeleton,
-        # which omarchy and omarchy-settings own.
+        # The package never ships into SigmaOS's trees or the user skeleton,
+        # which sigmaos and sigmaos-settings own.
         for path in FILES.rglob("*"):
             relative = path.relative_to(FILES).as_posix()
-            for forbidden in ("usr/share/omarchy/", "etc/skel/", "usr/share/omarchy-platform/"):
+            for forbidden in ("usr/share/sigmaos/", "etc/skel/", "usr/share/sigmaos-platform/"):
                 self.assertFalse(relative.startswith(forbidden), relative)
 
     def test_session_draws_through_aquamarines_legacy_drm_interface(self):
         # Atomic page flips stall on virtio-gpu and leave the desktop black (#429).
-        environment = (FILES / "usr/lib/environment.d/90-try-omarchy.conf").read_text()
+        environment = (FILES / "usr/lib/environment.d/90-try-sigmaos.conf").read_text()
         self.assertIn("\nAQ_NO_ATOMIC=1\n", environment)
 
     def test_pinch_touchpad_alone_skips_libinput_jump_detection(self):
-        quirks = (FILES / "usr/share/libinput/90-try-omarchy.quirks").read_text()
+        quirks = (FILES / "usr/share/libinput/90-try-sigmaos.quirks").read_text()
         sections = [line for line in quirks.splitlines() if line.startswith("[")]
-        self.assertEqual(sections, ["[Try Omarchy Virtio Pinch Touchpad]"])
+        self.assertEqual(sections, ["[Try SigmaOS Virtio Pinch Touchpad]"])
         self.assertIn("\nMatchName=QEMU Virtio Pinch Touchpad\n", quirks)
         self.assertIn("\nModelLenovoX1Gen6Touchpad=1\n", quirks)
 
     def test_platform_root_holds_only_the_camera_cutouts_link(self):
         # Generic aarch64 registers no platform package; the one file the VM
-        # adds to Omarchy's platform root points at this boot's cutouts.
+        # adds to SigmaOS's platform root points at this boot's cutouts.
         lines = [line.strip() for line in (PACKAGE / "PKGBUILD").read_text().splitlines()
-                 if "omarchy-platform" in line and not line.strip().startswith("#")]
+                 if "sigmaos-platform" in line and not line.strip().startswith("#")]
         self.assertEqual(lines, [
-            'install -d "$pkgdir/usr/share/omarchy-platform"',
-            'ln -s /run/try-omarchy/display-cutouts.json "$pkgdir/usr/share/omarchy-platform/display-cutouts.json"',
+            'install -d "$pkgdir/usr/share/sigmaos-platform"',
+            'ln -s /run/try-sigmaos/display-cutouts.json "$pkgdir/usr/share/sigmaos-platform/display-cutouts.json"',
         ])
-        self.assertIn("/run/try-omarchy/display-cutouts.json", (LIB / "host-config").read_text())
+        self.assertIn("/run/try-sigmaos/display-cutouts.json", (LIB / "host-config").read_text())
 
     def test_executables(self):
-        for directory in ("usr/bin", "usr/lib/try-omarchy", "usr/lib/try-omarchy/shims", "usr/lib/try-omarchy/bin"):
+        for directory in ("usr/bin", "usr/lib/try-sigmaos", "usr/lib/try-sigmaos/shims", "usr/lib/try-sigmaos/bin"):
             for path in (FILES / directory).iterdir():
                 if path.suffix in ("", ".py") and path.is_file():
                     self.assertTrue(path.stat().st_mode & stat.S_IXUSR, path)
 
     def test_presets_name_shipped_units(self):
-        for preset, unit_dir in (("system-preset/80-try-omarchy.preset", "system"),
-                                 ("user-preset/80-try-omarchy.preset", "user")):
+        for preset, unit_dir in (("system-preset/80-try-sigmaos.preset", "system"),
+                                 ("user-preset/80-try-sigmaos.preset", "user")):
             for line in (FILES / "usr/lib/systemd" / preset).read_text().splitlines():
                 verb, unit = line.split()
                 self.assertEqual(verb, "enable")
                 self.assertTrue((FILES / "usr/lib/systemd" / unit_dir / unit).is_file(), unit)
 
     def test_install_script_lists_every_preset_unit(self):
-        install = (PACKAGE / "try-omarchy.install").read_text()
+        install = (PACKAGE / "try-sigmaos.install").read_text()
         for preset in ("system-preset", "user-preset"):
-            for line in (FILES / "usr/lib/systemd" / preset / "80-try-omarchy.preset").read_text().splitlines():
+            for line in (FILES / "usr/lib/systemd" / preset / "80-try-sigmaos.preset").read_text().splitlines():
                 self.assertIn(line.split()[1], install)
 
     def test_units_reference_existing_programs(self):
@@ -104,7 +104,7 @@ class GraphicalBridges(unittest.TestCase):
     def test_desktop_bridges_start_and_stop_with_the_graphical_session(self):
         for bridge in ("audio", "camera", "clipboard"):
             unit = configparser.ConfigParser(interpolation=None, strict=False)
-            unit.read(FILES / f"usr/lib/systemd/user/omarchy-native-{bridge}-bridge.service")
+            unit.read(FILES / f"usr/lib/systemd/user/sigmaos-native-{bridge}-bridge.service")
             self.assertIn("graphical-session.target", unit["Unit"]["PartOf"].split())
             self.assertIn("graphical-session.target", unit["Unit"]["After"].split())
             self.assertEqual(unit["Install"]["WantedBy"], "graphical-session.target")
@@ -134,7 +134,7 @@ fi
                 log.write_text("")
                 # pacman passes the new and the old version.
                 result = subprocess.run(["/bin/bash", "-c", 'source "$1"; post_upgrade 0.1.0-20 "$2"', "bash",
-                                         str(PACKAGE / "try-omarchy.install"), old], check=True,
+                                         str(PACKAGE / "try-sigmaos.install"), old], check=True,
                                         capture_output=True, text=True, env={
                     **os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "TEST_LOG": str(log),
                     "AUDIO_STATE": audio, "CAMERA_STATE": camera,
@@ -144,7 +144,7 @@ fi
                 ntp = [line for line in log.read_text().splitlines() if "timesyncd" in line]
                 self.assertEqual(ntp, ["enable --now systemd-timesyncd.service"] if old == "0.1.0-12" else [])
                 migrated = [line for line in log.read_text().splitlines() if "reenable" in line]
-                expected = [f"--global reenable omarchy-native-{bridge}-bridge.service"
+                expected = [f"--global reenable sigmaos-native-{bridge}-bridge.service"
                             for bridge, state in (("audio", audio), ("camera", camera))
                             if state == "enabled"]
                 self.assertEqual(migrated, expected)
@@ -155,15 +155,15 @@ class HostConfig(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.credentials = self.tmp / "credentials"
         self.credentials.mkdir()
-        self.output = self.tmp / "run/try-omarchy/cmdline"
-        self.cutouts = self.tmp / "run/try-omarchy/display-cutouts.json"
-        self.env = {"CREDENTIALS_DIRECTORY": str(self.credentials), "TRY_OMARCHY_HOST_CONFIG_OUTPUT": str(self.output),
-                    "TRY_OMARCHY_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)}
+        self.output = self.tmp / "run/try-sigmaos/cmdline"
+        self.cutouts = self.tmp / "run/try-sigmaos/display-cutouts.json"
+        self.env = {"CREDENTIALS_DIRECTORY": str(self.credentials), "TRY_SIGMAOS_HOST_CONFIG_OUTPUT": str(self.output),
+                    "TRY_SIGMAOS_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)}
 
     def test_publishes_tokens(self):
-        (self.credentials / "tryomarchy.host").write_text("omarchy.qemu_virgl=1 tryomarchy.keyboard=jis\n")
+        (self.credentials / "trysigmaos.host").write_text("sigmaos.qemu_virgl=1 trysigmaos.keyboard=jis\n")
         run(LIB / "host-config", env=self.env)
-        self.assertEqual(self.output.read_text(), "omarchy.qemu_virgl=1 tryomarchy.keyboard=jis\n")
+        self.assertEqual(self.output.read_text(), "sigmaos.qemu_virgl=1 trysigmaos.keyboard=jis\n")
         self.assertEqual(stat.S_IMODE(self.output.stat().st_mode), 0o644)
 
     def test_without_credential_writes_nothing(self):
@@ -171,11 +171,11 @@ class HostConfig(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertFalse(self.cutouts.exists())
 
-    def test_describes_the_macs_camera_housing_to_omarchy(self):
-        (self.credentials / "tryomarchy.host").write_text(
-            "omarchy.qemu_virgl=1 tryomarchy.display_cutouts=3024x1964:64,2048x1330:44 tryomarchy.keyboard=ansi\n")
+    def test_describes_the_macs_camera_housing_to_sigmaos(self):
+        (self.credentials / "trysigmaos.host").write_text(
+            "sigmaos.qemu_virgl=1 trysigmaos.display_cutouts=3024x1964:64,2048x1330:44 trysigmaos.keyboard=ansi\n")
         run(LIB / "host-config", env=self.env)
-        # The schema Omarchy's bar parses (BarModel.parseCutouts): QEMU's
+        # The schema SigmaOS's bar parses (BarModel.parseCutouts): QEMU's
         # first output, every panel mode with the housing in physical pixels.
         self.assertEqual(json.loads(self.cutouts.read_text()), {"panels": [
             {"connector": "Virtual-1", "width": 3024, "height": 1964, "top": 64},
@@ -185,57 +185,57 @@ class HostConfig(unittest.TestCase):
 
     def test_no_housing_or_a_malformed_one_describes_none(self):
         self.cutouts.parent.mkdir(parents=True)
-        for value in ("tryomarchy.keyboard=ansi",
-                      "tryomarchy.display_cutouts=3024x1964:64,",
-                      "tryomarchy.display_cutouts=3024x1964:0",
-                      'tryomarchy.display_cutouts=3024x1964:64"}]',
-                      "tryomarchy.display_cutouts=3024x1964"):
+        for value in ("trysigmaos.keyboard=ansi",
+                      "trysigmaos.display_cutouts=3024x1964:64,",
+                      "trysigmaos.display_cutouts=3024x1964:0",
+                      'trysigmaos.display_cutouts=3024x1964:64"}]',
+                      "trysigmaos.display_cutouts=3024x1964"):
             self.cutouts.write_text("stale\n")
-            (self.credentials / "tryomarchy.host").write_text(value + "\n")
+            (self.credentials / "trysigmaos.host").write_text(value + "\n")
             run(LIB / "host-config", env=self.env)
             self.assertFalse(self.cutouts.exists(), value)
             self.assertEqual(self.output.read_text(), value + "\n")
 
     def test_rejects_control_characters_and_oversize(self):
-        (self.credentials / "tryomarchy.host").write_bytes(b"a\x1bb")
+        (self.credentials / "trysigmaos.host").write_bytes(b"a\x1bb")
         self.assertNotEqual(run(LIB / "host-config", env=self.env, check=False).returncode, 0)
-        (self.credentials / "tryomarchy.host").write_text("x" * 20000)
+        (self.credentials / "trysigmaos.host").write_text("x" * 20000)
         self.assertNotEqual(run(LIB / "host-config", env=self.env, check=False).returncode, 0)
         self.assertFalse(self.output.exists())
 
     def test_publishes_the_macs_display_arrangement(self):
-        layout = self.tmp / "run/try-omarchy/display-layout"
-        (self.credentials / "tryomarchy.host").write_text(
-            "omarchy.qemu_virgl=1 tryomarchy.display_layout=Virtual-1:0x458,Virtual-2:1512x0\n")
-        run(LIB / "host-config", env={**self.env, "TRY_OMARCHY_DISPLAY_LAYOUT_OUTPUT": str(layout)})
+        layout = self.tmp / "run/try-sigmaos/display-layout"
+        (self.credentials / "trysigmaos.host").write_text(
+            "sigmaos.qemu_virgl=1 trysigmaos.display_layout=Virtual-1:0x458,Virtual-2:1512x0\n")
+        run(LIB / "host-config", env={**self.env, "TRY_SIGMAOS_DISPLAY_LAYOUT_OUTPUT": str(layout)})
         self.assertEqual(layout.read_text(), "Virtual-1 0x458\nVirtual-2 1512x0\n")
         self.assertEqual(stat.S_IMODE(layout.stat().st_mode), 0o644)
 
     def test_one_display_or_a_malformed_arrangement_publishes_none(self):
-        layout = self.tmp / "run/try-omarchy/display-layout"
+        layout = self.tmp / "run/try-sigmaos/display-layout"
         layout.parent.mkdir(parents=True)
-        for value in ("tryomarchy.keyboard=ansi",
-                      "tryomarchy.display_layout=Virtual-1:0x0,",
-                      "tryomarchy.display_layout=Virtual-1:0x0,HDMI-A-1:1512x0",
-                      "tryomarchy.display_layout=Virtual-1:-10x0",
-                      'tryomarchy.display_layout=Virtual-1:0x0"}'):
+        for value in ("trysigmaos.keyboard=ansi",
+                      "trysigmaos.display_layout=Virtual-1:0x0,",
+                      "trysigmaos.display_layout=Virtual-1:0x0,HDMI-A-1:1512x0",
+                      "trysigmaos.display_layout=Virtual-1:-10x0",
+                      'trysigmaos.display_layout=Virtual-1:0x0"}'):
             layout.write_text("stale\n")
-            (self.credentials / "tryomarchy.host").write_text(value + "\n")
-            run(LIB / "host-config", env={**self.env, "TRY_OMARCHY_DISPLAY_LAYOUT_OUTPUT": str(layout)})
+            (self.credentials / "trysigmaos.host").write_text(value + "\n")
+            run(LIB / "host-config", env={**self.env, "TRY_SIGMAOS_DISPLAY_LAYOUT_OUTPUT": str(layout)})
             self.assertFalse(layout.exists(), value)
 
     def test_the_camera_housing_names_the_built_in_panels_output(self):
         # The Mac's main display is the first output; the panel is whichever
         # the app names, and without a name it is the only output.
-        for tokens, connector in (("tryomarchy.display_layout=Virtual-1:0x0,Virtual-2:248x1440 "
-                                   "tryomarchy.display_panel=Virtual-2", "Virtual-2"),
-                                  ("tryomarchy.display_panel=Virtual-1", "Virtual-1"),
+        for tokens, connector in (("trysigmaos.display_layout=Virtual-1:0x0,Virtual-2:248x1440 "
+                                   "trysigmaos.display_panel=Virtual-2", "Virtual-2"),
+                                  ("trysigmaos.display_panel=Virtual-1", "Virtual-1"),
                                   ("", "Virtual-1"),
-                                  ("tryomarchy.display_panel=HDMI-A-1", "Virtual-1"),
-                                  ('tryomarchy.display_panel=Virtual-2"}', "Virtual-1")):
-            (self.credentials / "tryomarchy.host").write_text(
-                f"{tokens} tryomarchy.display_cutouts=3024x1964:64\n")
-            run(LIB / "host-config", env={**self.env, "TRY_OMARCHY_DISPLAY_LAYOUT_OUTPUT": str(self.tmp / "layout")})
+                                  ("trysigmaos.display_panel=HDMI-A-1", "Virtual-1"),
+                                  ('trysigmaos.display_panel=Virtual-2"}', "Virtual-1")):
+            (self.credentials / "trysigmaos.host").write_text(
+                f"{tokens} trysigmaos.display_cutouts=3024x1964:64\n")
+            run(LIB / "host-config", env={**self.env, "TRY_SIGMAOS_DISPLAY_LAYOUT_OUTPUT": str(self.tmp / "layout")})
             self.assertEqual(json.loads(self.cutouts.read_text())["panels"][0]["connector"], connector, tokens)
 
 
@@ -251,8 +251,8 @@ class NotchRefresh(unittest.TestCase):
         (shims / "hyprctl").write_text('#!/bin/bash\necho "$*" >>"$HYPRCTL_LOG"\n')
         (shims / "hyprctl").chmod(0o755)
         self.env = {"PATH": f"{shims}:{os.environ['PATH']}", "HYPRCTL_LOG": str(self.log),
-                    "TRY_OMARCHY_DISPLAY_CUTOUTS": str(self.cutouts),
-                    "TRY_OMARCHY_NOTCH_STATE": str(self.tmp / "state/notch-mode")}
+                    "TRY_SIGMAOS_DISPLAY_CUTOUTS": str(self.cutouts),
+                    "TRY_SIGMAOS_NOTCH_STATE": str(self.tmp / "state/notch-mode")}
 
     def nudges(self, mode, *output):
         before = self.log.read_text().count("create") if self.log.exists() else 0
@@ -260,11 +260,11 @@ class NotchRefresh(unittest.TestCase):
         return self.log.read_text().count("create") - before if self.log.exists() else 0
 
     def test_only_entering_leaving_or_changing_a_notch_mode_nudges(self):
-        (self.credentials_dir() / "tryomarchy.host").write_text(
-            "tryomarchy.display_cutouts=3600x2338:77,3024x1964:64\n")
+        (self.credentials_dir() / "trysigmaos.host").write_text(
+            "trysigmaos.display_cutouts=3600x2338:77,3024x1964:64\n")
         run(LIB / "host-config", env={"CREDENTIALS_DIRECTORY": str(self.credentials_dir()),
-                                     "TRY_OMARCHY_HOST_CONFIG_OUTPUT": str(self.tmp / "cmdline"),
-                                     "TRY_OMARCHY_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)})
+                                     "TRY_SIGMAOS_HOST_CONFIG_OUTPUT": str(self.tmp / "cmdline"),
+                                     "TRY_SIGMAOS_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)})
         self.assertEqual(self.nudges("1940x1260"), 0)   # a window at first
         self.assertEqual(self.nudges("3024x1964"), 1)   # full screen covers the notch
         self.assertEqual(self.nudges("3024x1964"), 0)   # nothing changed
@@ -272,7 +272,7 @@ class NotchRefresh(unittest.TestCase):
         self.assertEqual(self.nudges("1940x1260"), 1)   # back to a window
         self.assertEqual(self.nudges("1800x1100"), 0)   # a window resized
         self.assertEqual(self.log.read_text().splitlines()[-2:],
-                         ["output create headless TRYOMARCHY-REFRESH", "output remove TRYOMARCHY-REFRESH"])
+                         ["output create headless TRYSIGMAOS-REFRESH", "output remove TRYSIGMAOS-REFRESH"])
 
     def test_a_mac_without_a_notch_or_a_bad_mode_does_nothing(self):
         self.assertEqual(self.nudges("3024x1964"), 0)
@@ -284,13 +284,13 @@ class NotchRefresh(unittest.TestCase):
     def test_only_the_panel_with_the_housing_nudges(self):
         # An external display can show one of the panel's modes too, and its
         # own modes must not read as the panel leaving the housing.
-        (self.credentials_dir() / "tryomarchy.host").write_text(
-            "tryomarchy.display_layout=Virtual-1:0x0,Virtual-2:248x1440 tryomarchy.display_panel=Virtual-2 "
-            "tryomarchy.display_cutouts=3024x1964:64\n")
+        (self.credentials_dir() / "trysigmaos.host").write_text(
+            "trysigmaos.display_layout=Virtual-1:0x0,Virtual-2:248x1440 trysigmaos.display_panel=Virtual-2 "
+            "trysigmaos.display_cutouts=3024x1964:64\n")
         run(LIB / "host-config", env={"CREDENTIALS_DIRECTORY": str(self.credentials_dir()),
-                                     "TRY_OMARCHY_HOST_CONFIG_OUTPUT": str(self.tmp / "cmdline"),
-                                     "TRY_OMARCHY_DISPLAY_LAYOUT_OUTPUT": str(self.tmp / "layout"),
-                                     "TRY_OMARCHY_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)})
+                                     "TRY_SIGMAOS_HOST_CONFIG_OUTPUT": str(self.tmp / "cmdline"),
+                                     "TRY_SIGMAOS_DISPLAY_LAYOUT_OUTPUT": str(self.tmp / "layout"),
+                                     "TRY_SIGMAOS_DISPLAY_CUTOUTS_OUTPUT": str(self.cutouts)})
         self.assertEqual(self.nudges("3024x1964", "Virtual-2"), 1)   # the panel covers the notch
         self.assertEqual(self.nudges("3024x1964", "Virtual-1"), 0)   # the external at the same mode
         self.assertEqual(self.nudges("2560x1440", "Virtual-1"), 0)
@@ -298,7 +298,7 @@ class NotchRefresh(unittest.TestCase):
         self.assertEqual(self.nudges("1940x1260", "Virtual-2"), 1)   # back to a window
 
     def test_display_sync_passes_each_applied_mode(self):
-        sync = (FILES / "usr/bin/omarchy-native-display-sync").read_text()
+        sync = (FILES / "usr/bin/sigmaos-native-display-sync").read_text()
         self.assertIn('"$notch_refresh" "${width}x$height" "$output" || true', sync)
         # Only after Hyprland accepted the mode.
         self.assertLess(sync.index('elif [[ $response != ok ]]'), sync.index('"$notch_refresh"'))
@@ -339,7 +339,7 @@ def modeline(width, height):
 
 
 class DisplaySync(unittest.TestCase):
-    """omarchy-native-display-sync gives each connected output its own rule,
+    """sigmaos-native-display-sync gives each connected output its own rule,
     placed as the Mac arranges its displays."""
 
     PANEL = (3024, 1964, (300, 195))      # Retina density, scale 2
@@ -355,22 +355,22 @@ class DisplaySync(unittest.TestCase):
         shims.mkdir()
         (shims / "hyprctl").write_text('#!/bin/bash\necho "hyprctl $*" >>"$SYNC_LOG"\necho ok\n')
         (shims / "notch-refresh").write_text('#!/bin/bash\necho "notch-refresh $*" >>"$SYNC_LOG"\n')
-        # Omarchy tells identical monitors apart by connector order.
-        (shims / "omarchy-hyprland-monitor-identity").write_text(
+        # SigmaOS tells identical monitors apart by connector order.
+        (shims / "sigmaos-hyprland-monitor-identity").write_text(
             '#!/bin/bash\n[[ $1 == Virtual-1 ]] && echo "Red Hat Inc. QEMU Monitor" '
             '|| echo "Red Hat Inc. QEMU Monitor #${1#Virtual-}"\n')
         for shim in shims.iterdir():
             shim.chmod(0o755)
         self.env = {"PATH": f"{shims}:{os.environ['PATH']}", "SYNC_LOG": str(self.log),
-                    "OMARCHY_DISPLAY_SYNC_DRM_ROOT": str(self.drm),
-                    "OMARCHY_DISPLAY_SYNC_MONITOR_CONFIG": str(self.monitors),
-                    "OMARCHY_DISPLAY_SYNC_NOTCH_REFRESH": str(shims / "notch-refresh"),
-                    "OMARCHY_DISPLAY_SYNC_LAYOUT": str(self.layout),
-                    "OMARCHY_DISPLAY_SYNC_PANEL_SETTINGS": str(self.tmp / "settings"),
-                    "OMARCHY_DISPLAY_SYNC_LOCK": str(self.tmp / "lock")}
+                    "SIGMAOS_DISPLAY_SYNC_DRM_ROOT": str(self.drm),
+                    "SIGMAOS_DISPLAY_SYNC_MONITOR_CONFIG": str(self.monitors),
+                    "SIGMAOS_DISPLAY_SYNC_NOTCH_REFRESH": str(shims / "notch-refresh"),
+                    "SIGMAOS_DISPLAY_SYNC_LAYOUT": str(self.layout),
+                    "SIGMAOS_DISPLAY_SYNC_PANEL_SETTINGS": str(self.tmp / "settings"),
+                    "SIGMAOS_DISPLAY_SYNC_LOCK": str(self.tmp / "lock")}
         self.monitors.write_text(
-            'local omarchy_monitor_scale = "auto"\n'
-            'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = omarchy_monitor_scale })\n'
+            'local sigmaos_monitor_scale = "auto"\n'
+            'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = sigmaos_monitor_scale })\n'
             '-- hl.monitor({ output = "Virtual-2", mode = "2560x1440@144", position = "0x0", scale = 1 })\n')
 
     def connect(self, output, display, status="connected"):
@@ -380,7 +380,7 @@ class DisplaySync(unittest.TestCase):
         (connector / "edid").write_bytes(edid(*display))
 
     def sync(self):
-        run(FILES / "usr/bin/omarchy-native-display-sync", "--once", env=self.env)
+        run(FILES / "usr/bin/sigmaos-native-display-sync", "--once", env=self.env)
         return self.log.read_text().splitlines() if self.log.exists() else []
 
     def test_places_each_output_as_the_mac_arranges_them(self):
@@ -459,7 +459,7 @@ class DisplaySync(unittest.TestCase):
         self.assertIn('position = "auto", scale = "1.6"', rules[1])
 
     def test_a_chosen_scale_equal_to_the_displays_own_keeps_the_macs_arrangement(self):
-        # Omarchy can save a scale without a position. At the display's own
+        # SigmaOS can save a scale without a position. At the display's own
         # scale the logical sizes still match the Mac's points, and the
         # pointer maps through the Mac's arrangement.
         self.connect("Virtual-1", self.PANEL)
@@ -475,8 +475,8 @@ class DisplaySync(unittest.TestCase):
 
     def test_the_monitor_panel_keeps_its_scale_and_place(self):
         # A resync after a reload or a window resize must not undo a choice
-        # made in Omarchy's monitor panel. Lines without the transform are
-        # from older Omarchy.
+        # made in SigmaOS's monitor panel. Lines without the transform are
+        # from older SigmaOS.
         self.connect("Virtual-1", self.PANEL)
         self.connect("Virtual-2", self.EXTERNAL)
         self.layout.write_text("Virtual-1 0x458\nVirtual-2 1512x0\n")
@@ -508,7 +508,7 @@ class DisplaySync(unittest.TestCase):
     def test_panel_settings_turned_off_in_monitors_lua_are_ignored(self):
         self.connect("Virtual-1", self.PANEL)
         self.save_panel_settings("\t0x0\t1\t\tRed Hat Inc. QEMU Monitor")
-        self.monitors.write_text(self.monitors.read_text() + "omarchy_monitor_panel_settings = false\n")
+        self.monitors.write_text(self.monitors.read_text() + "sigmaos_monitor_panel_settings = false\n")
         rules = [line for line in self.sync() if line.startswith("hyprctl")]
         self.assertIn('scale = "2"', rules[0])
 
@@ -528,7 +528,7 @@ class DisplayReport(unittest.TestCase):
         hyprctl.write_text(f'#!/bin/bash\n[[ "$*" == "monitors -j" ]] && cat "{self.monitors}"\n')
         hyprctl.chmod(0o755)
         self.env = {**os.environ, "PATH": f"{shims}:{os.environ['PATH']}",
-                    "TRY_OMARCHY_DISPLAY_PORT": str(self.port), "XDG_RUNTIME_DIR": str(self.tmp)}
+                    "TRY_SIGMAOS_DISPLAY_PORT": str(self.port), "XDG_RUNTIME_DIR": str(self.tmp)}
 
     def report(self, monitors):
         self.monitors.write_text(json.dumps(monitors))
@@ -593,15 +593,15 @@ class DisplayReport(unittest.TestCase):
         self.assertFalse(self.port.exists())
 
     def test_the_port_is_the_session_users(self):
-        rule = (FILES / "usr/lib/udev/rules.d/70-try-omarchy-display.rules").read_text()
-        self.assertIn('ATTR{name}=="dev.tryomarchy.display"', rule)
+        rule = (FILES / "usr/lib/udev/rules.d/70-try-sigmaos-display.rules").read_text()
+        self.assertIn('ATTR{name}=="dev.trysigmaos.display"', rule)
         self.assertIn('TAG+="uaccess"', rule)
 
 
 LUA = next((shutil.which(name) for name in ("lua", "lua5.4", "lua5.5") if shutil.which(name)), None)
 
 
-@unittest.skipUnless(LUA or os.environ.get("TRY_OMARCHY_REQUIRE_LUA"), "needs a Lua interpreter")
+@unittest.skipUnless(LUA or os.environ.get("TRY_SIGMAOS_REQUIRE_LUA"), "needs a Lua interpreter")
 class HyprlandLayoutEvents(unittest.TestCase):
     """The Hyprland profile reports the layout on each layout event, and once
     more a second after the last of a burst, since a scale can take effect
@@ -611,8 +611,8 @@ class HyprlandLayoutEvents(unittest.TestCase):
 local reports, timers, handlers = 0, {}, {}
 local real_open = io.open
 io.open = function(path, ...)
-  if path == "/run/try-omarchy/cmdline" then
-    return { read = function() return "omarchy.qemu_virgl=1" end, close = function() end }
+  if path == "/run/try-sigmaos/cmdline" then
+    return { read = function() return "sigmaos.qemu_virgl=1" end, close = function() end }
   end
   return real_open(path, ...)
 end
@@ -620,7 +620,7 @@ hl = {
   config = function() end,
   on = function(name, fn) handlers[name] = handlers[name] or {}; table.insert(handlers[name], fn) end,
   exec_cmd = function(command)
-    if command == "/usr/lib/try-omarchy/display-report" then reports = reports + 1 end
+    if command == "/usr/lib/try-sigmaos/display-report" then reports = reports + 1 end
   end,
   timer = function(fn, options) table.insert(timers, { fn = fn, timeout = options.timeout }) end,
 }
@@ -643,11 +643,11 @@ end
 """
 
     def run_events(self, *events):
-        self.assertIsNotNone(LUA, "TRY_OMARCHY_REQUIRE_LUA is set but no Lua interpreter is installed")
+        self.assertIsNotNone(LUA, "TRY_SIGMAOS_REQUIRE_LUA is set but no Lua interpreter is installed")
         with tempfile.TemporaryDirectory() as directory:
             harness = Path(directory) / "harness.lua"
             harness.write_text(self.HARNESS)
-            result = subprocess.run([LUA, str(harness), str(FILES / "usr/share/try-omarchy/hyprland.lua"), *events],
+            result = subprocess.run([LUA, str(harness), str(FILES / "usr/share/try-sigmaos/hyprland.lua"), *events],
                                     capture_output=True, text=True, check=True)
         return [int(line.split("=")[1]) for line in result.stdout.splitlines()]
 
@@ -671,49 +671,49 @@ class SshAccess(unittest.TestCase):
             fake = tmp / name
             fake.write_text(f"#!/bin/sh\necho {name} \"$@\" >>{log}\n")
             fake.chmod(0o755)
-        run(LIB / "ssh-access", env={"TRY_OMARCHY_HOST_CMDLINE": str(cmdline),
-                                     "TRY_OMARCHY_SYSTEMCTL": str(tmp / "systemctl"), "TRY_OMARCHY_UFW": str(tmp / "ufw")})
+        run(LIB / "ssh-access", env={"TRY_SIGMAOS_HOST_CMDLINE": str(cmdline),
+                                     "TRY_SIGMAOS_SYSTEMCTL": str(tmp / "systemctl"), "TRY_SIGMAOS_UFW": str(tmp / "ufw")})
         return [line for line in log.read_text().splitlines() if not line.startswith("ufw delete")] if log.exists() else []
 
     def test_starts_sshd_and_opens_the_firewall_only_when_forwarded(self):
-        self.assertEqual(self.check("omarchy.qemu_virgl=1 tryomarchy.ssh_access=1"), [
-            "ufw allow in proto tcp from 10.0.2.2 to any port 22 comment try-omarchy-ssh",
+        self.assertEqual(self.check("sigmaos.qemu_virgl=1 trysigmaos.ssh_access=1"), [
+            "ufw allow in proto tcp from 10.0.2.2 to any port 22 comment try-sigmaos-ssh",
             "systemctl start --no-block sshd.service"])
-        self.assertEqual(self.check("tryomarchy.ssh_access=1 tryomarchy.ssh_from=any")[0],
-                         "ufw allow in proto tcp from any to any port 22 comment try-omarchy-ssh")
-        self.assertEqual(self.check("omarchy.qemu_virgl=1"), [])
+        self.assertEqual(self.check("trysigmaos.ssh_access=1 trysigmaos.ssh_from=any")[0],
+                         "ufw allow in proto tcp from any to any port 22 comment try-sigmaos-ssh")
+        self.assertEqual(self.check("sigmaos.qemu_virgl=1"), [])
         self.assertEqual(self.check(""), [])
 
 
 class UserSetup(unittest.TestCase):
     def test_offers_the_project_wallpaper_once_without_changing_the_background(self):
         home = Path(tempfile.mkdtemp())
-        shipped = FILES / "usr/share/try-omarchy/backgrounds"
-        env = {"HOME": str(home), "XDG_STATE_HOME": "", "XDG_CONFIG_HOME": "", "TRY_OMARCHY_MENU_ENTRIES": "/usr/bin/true",
-               "TRY_OMARCHY_IDLE_DEFAULTS": "/usr/bin/true", "TRY_OMARCHY_BACKGROUNDS": str(shipped)}
+        shipped = FILES / "usr/share/try-sigmaos/backgrounds"
+        env = {"HOME": str(home), "XDG_STATE_HOME": "", "XDG_CONFIG_HOME": "", "TRY_SIGMAOS_MENU_ENTRIES": "/usr/bin/true",
+               "TRY_SIGMAOS_IDLE_DEFAULTS": "/usr/bin/true", "TRY_SIGMAOS_BACKGROUNDS": str(shipped)}
         run(LIB / "user-setup", env=env)
-        link = home / ".config/omarchy/backgrounds/tokyo-night/try-omarchy-wallpaper.jpg"
+        link = home / ".config/sigmaos/backgrounds/tokyo-night/try-sigmaos-wallpaper.jpg"
         self.assertTrue(link.is_symlink())
-        self.assertEqual(Path(os.readlink(link)), shipped / "tokyo-night/try-omarchy-wallpaper.jpg")
-        # Only an extra choice: Omarchy's current background is left alone.
-        self.assertFalse((home / ".local/state/omarchy/current").exists())
+        self.assertEqual(Path(os.readlink(link)), shipped / "tokyo-night/try-sigmaos-wallpaper.jpg")
+        # Only an extra choice: SigmaOS's current background is left alone.
+        self.assertFalse((home / ".local/state/sigmaos/current").exists())
         link.unlink()  # the user removed it
         run(LIB / "user-setup", env=env)
         self.assertFalse(link.exists() or link.is_symlink())
 
     def test_wallpaper_is_shipped_for_tokyo_night(self):
-        image = FILES / "usr/share/try-omarchy/backgrounds/tokyo-night/try-omarchy-wallpaper.jpg"
+        image = FILES / "usr/share/try-sigmaos/backgrounds/tokyo-night/try-sigmaos-wallpaper.jpg"
         self.assertEqual(image.read_bytes()[:3], b"\xff\xd8\xff")
         self.assertEqual(stat.S_IMODE(image.stat().st_mode), 0o644)
 
     def test_places_loader_once(self):
         state = Path(tempfile.mkdtemp())
-        env = {"XDG_STATE_HOME": str(state), "HOME": str(state), "TRY_OMARCHY_MENU_ENTRIES": "/usr/bin/true",
-               "TRY_OMARCHY_IDLE_DEFAULTS": "/usr/bin/true", "TRY_OMARCHY_BACKGROUNDS": str(state / "none")}
+        env = {"XDG_STATE_HOME": str(state), "HOME": str(state), "TRY_SIGMAOS_MENU_ENTRIES": "/usr/bin/true",
+               "TRY_SIGMAOS_IDLE_DEFAULTS": "/usr/bin/true", "TRY_SIGMAOS_BACKGROUNDS": str(state / "none")}
         run(LIB / "user-setup", env=env)
-        loader = state / "omarchy/toggles/hypr/zz-try-omarchy.lua"
+        loader = state / "sigmaos/toggles/hypr/zz-try-sigmaos.lua"
         first = loader.read_text()
-        self.assertIn('dofile, "/usr/share/try-omarchy/hyprland.lua"', first)
+        self.assertIn('dofile, "/usr/share/try-sigmaos/hyprland.lua"', first)
         before = loader.stat().st_mtime_ns
         run(LIB / "user-setup", env=env)
         self.assertEqual(loader.stat().st_mtime_ns, before)
@@ -723,22 +723,22 @@ class UserSetup(unittest.TestCase):
 
 
 class MenuEntries(unittest.TestCase):
-    # Omarchy's own rows as quattro 51bfd1d ships them.
-    OMARCHY = """{
-  // Omarchy's menu
-  "update.timezone": {"icon":"","label":"Timezone","action":"omarchy-menu-timezone"},
-  "setup.direct-boot": {"icon":"","label":"Direct Boot","when":"! omarchy-hw-aarch64-apple && [[ ! -f /etc/limine-entry-tool.d/zz-omarchy-dgx-spark.conf ]]","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-direct-boot"},
-  "update.firmware": {"icon":"","label":"Firmware","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-firmware"},
-  "update.hardware.wifi": {"icon":"\U000f16be","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},
-  "update.hardware.bluetooth": {"icon":"\U000f00af","label":"Bluetooth","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-bluetooth"},
-  "appearance.top-bar.indicators.battery-percentage-on": {"icon":"\U000f0079","label":"Show Battery Percentage","when":"omarchy-hw-laptop && [[ $(omarchy-bar get omarchy.power showPercentage) != true ]]","action":"omarchy-shell omarchy.power togglePercentage"},
-  "appearance.top-bar.indicators.battery-percentage-off": {"icon":"\U000f0079","label":"Hide Battery Percentage","when":"omarchy-hw-laptop && [[ $(omarchy-bar get omarchy.power showPercentage) == true ]]","action":"omarchy-shell omarchy.power togglePercentage"},
-  "install.gaming.geforce-now": {"icon":"\U000f08b9","label":"NVIDIA GeForce NOW","disabled":"flatpak info com.nvidia.geforcenow","action":"omarchy-launch-floating-terminal-with-presentation omarchy-install-gaming-geforce-now"},
-  "install.gaming.battlenet": {"icon":"","label":"Battle.net","disabled":"[[ -d $HOME/Games/battlenet ]]","action":"omarchy-launch-floating-terminal-with-presentation omarchy-install-gaming-battlenet"},
-  "install.gaming.lutris": {"icon":"","label":"Lutris","disabled":"omarchy-pkg-present lutris","action":"omarchy-launch-floating-terminal-with-presentation omarchy-install-gaming-lutris"},
+    # SigmaOS's own rows as quattro 51bfd1d ships them.
+    SIGMAOS = """{
+  // SigmaOS's menu
+  "update.timezone": {"icon":"","label":"Timezone","action":"sigmaos-menu-timezone"},
+  "setup.direct-boot": {"icon":"","label":"Direct Boot","when":"! sigmaos-hw-aarch64-apple && [[ ! -f /etc/limine-entry-tool.d/zz-sigmaos-dgx-spark.conf ]]","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-setup-direct-boot"},
+  "update.firmware": {"icon":"","label":"Firmware","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-update-firmware"},
+  "update.hardware.wifi": {"icon":"\U000f16be","label":"Wi-Fi","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-restart-wifi"},
+  "update.hardware.bluetooth": {"icon":"\U000f00af","label":"Bluetooth","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-restart-bluetooth"},
+  "appearance.top-bar.indicators.battery-percentage-on": {"icon":"\U000f0079","label":"Show Battery Percentage","when":"sigmaos-hw-laptop && [[ $(sigmaos-bar get sigmaos.power showPercentage) != true ]]","action":"sigmaos-shell sigmaos.power togglePercentage"},
+  "appearance.top-bar.indicators.battery-percentage-off": {"icon":"\U000f0079","label":"Hide Battery Percentage","when":"sigmaos-hw-laptop && [[ $(sigmaos-bar get sigmaos.power showPercentage) == true ]]","action":"sigmaos-shell sigmaos.power togglePercentage"},
+  "install.gaming.geforce-now": {"icon":"\U000f08b9","label":"NVIDIA GeForce NOW","disabled":"flatpak info com.nvidia.geforcenow","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-install-gaming-geforce-now"},
+  "install.gaming.battlenet": {"icon":"","label":"Battle.net","disabled":"[[ -d $HOME/Games/battlenet ]]","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-install-gaming-battlenet"},
+  "install.gaming.lutris": {"icon":"","label":"Lutris","disabled":"sigmaos-pkg-present lutris","action":"sigmaos-launch-floating-terminal-with-presentation sigmaos-install-gaming-lutris"},
 }
 """
-    OWN = {"setup.try-omarchy", "setup.security.touch-id", "setup.security.onepassword-touch-id",
+    OWN = {"setup.try-sigmaos", "setup.security.touch-id", "setup.security.onepassword-touch-id",
            "setup.import-previous-vm"}
     CHANGED = {"update.timezone", "setup.direct-boot", "update.firmware", "update.hardware.wifi",
                "update.hardware.bluetooth", "appearance.top-bar.indicators.battery-percentage-on",
@@ -747,54 +747,54 @@ class MenuEntries(unittest.TestCase):
 
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
-        self.omarchy = self.home / "omarchy-menu.jsonc"
-        self.omarchy.write_text(self.OMARCHY)
+        self.sigmaos = self.home / "sigmaos-menu.jsonc"
+        self.sigmaos.write_text(self.SIGMAOS)
         self.env = {"HOME": str(self.home), "XDG_CONFIG_HOME": "", "XDG_STATE_HOME": "",
-                    "TRY_OMARCHY_OMARCHY_MENU": str(self.omarchy)}
-        self.menu = self.home / ".config/omarchy/extensions/omarchy-menu.jsonc"
-        self.state = self.home / ".local/state/try-omarchy"
+                    "TRY_SIGMAOS_SIGMAOS_MENU": str(self.sigmaos)}
+        self.menu = self.home / ".config/sigmaos/extensions/sigmaos-menu.jsonc"
+        self.state = self.home / ".local/state/try-sigmaos"
 
     def entries(self):
         subprocess.run(["python3", str(LIB / "menu-entries")], env={**os.environ, **self.env}, check=True)
 
     @staticmethod
     def parse(text):
-        # Omarchy's stripJsonc: whole-line comments and trailing commas.
+        # SigmaOS's stripJsonc: whole-line comments and trailing commas.
         text = re.sub(r"^\s*//[^\n]*(\n|$)", "", text, flags=re.M)
         return json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
 
-    def test_changed_rows_carry_omarchys_whole_row(self):
-        # Omarchy's merge fills every field an extension row leaves out with a
+    def test_changed_rows_carry_sigmaoss_whole_row(self):
+        # SigmaOS's merge fills every field an extension row leaves out with a
         # default (the label becomes the id, the action empty).
         self.menu.parent.mkdir(parents=True)
         self.menu.write_text('{\n  // Extend the menu.\n  // "personal": {"label":"Personal"},\n}\n')
         self.entries()
         parsed = self.parse(self.menu.read_text())
-        omarchy = self.parse(self.OMARCHY)
+        sigmaos = self.parse(self.SIGMAOS)
         self.assertEqual(set(parsed), self.OWN | self.CHANGED)
-        self.assertEqual(parsed["setup.try-omarchy"]["icon"], "")
+        self.assertEqual(parsed["setup.try-sigmaos"]["icon"], "")
         for key in self.CHANGED:
             for field in ("icon", "label", "action"):
                 if field != "action" or key != "update.timezone":
-                    self.assertEqual(parsed[key][field], omarchy[key][field], (key, field))
-        self.assertIn("/usr/bin/try-omarchy-timezone-menu", parsed["update.timezone"]["action"])
+                    self.assertEqual(parsed[key][field], sigmaos[key][field], (key, field))
+        self.assertIn("/usr/bin/try-sigmaos-timezone-menu", parsed["update.timezone"]["action"])
         self.assertEqual(parsed["setup.direct-boot"]["when"],
-                         "! omarchy-hw-vm && (! omarchy-hw-aarch64-apple && "
-                         "[[ ! -f /etc/limine-entry-tool.d/zz-omarchy-dgx-spark.conf ]])")
-        self.assertEqual(parsed["update.firmware"]["when"], "! omarchy-hw-vm")
-        self.assertEqual(parsed["install.gaming.lutris"]["when"], "omarchy-hw-x86")
-        self.assertEqual(parsed["install.gaming.lutris"]["disabled"], "omarchy-pkg-present lutris")
+                         "! sigmaos-hw-vm && (! sigmaos-hw-aarch64-apple && "
+                         "[[ ! -f /etc/limine-entry-tool.d/zz-sigmaos-dgx-spark.conf ]])")
+        self.assertEqual(parsed["update.firmware"]["when"], "! sigmaos-hw-vm")
+        self.assertEqual(parsed["install.gaming.lutris"]["when"], "sigmaos-hw-x86")
+        self.assertEqual(parsed["install.gaming.lutris"]["disabled"], "sigmaos-pkg-present lutris")
         self.assertEqual(parsed["appearance.top-bar.indicators.battery-percentage-on"]["when"],
-                         "(omarchy-hw-laptop || compgen -G '/sys/class/power_supply/BAT*' >/dev/null) && "
-                         "[[ $(omarchy-bar get omarchy.power showPercentage) != true ]]")
+                         "(sigmaos-hw-laptop || compgen -G '/sys/class/power_supply/BAT*' >/dev/null) && "
+                         "[[ $(sigmaos-bar get sigmaos.power showPercentage) != true ]]")
         # Removed rows stay removed.
         self.menu.write_text("{}\n")
         self.entries()
         self.assertEqual(self.menu.read_text(), "{}\n")
 
-    def test_rows_follow_omarchy_until_the_user_edits_them(self):
+    def test_rows_follow_sigmaos_until_the_user_edits_them(self):
         self.entries()
-        self.omarchy.write_text(self.OMARCHY.replace('"label":"Firmware"', '"label":"Device Firmware"')
+        self.sigmaos.write_text(self.SIGMAOS.replace('"label":"Firmware"', '"label":"Device Firmware"')
                                 .replace('"label":"Lutris"', '"label":"Lutris Games"'))
         text = self.menu.read_text()
         self.menu.write_text(text.replace('"label":"Lutris"', '"label":"My Lutris"'))
@@ -805,21 +805,21 @@ class MenuEntries(unittest.TestCase):
 
     def test_repairs_rows_earlier_packages_wrote(self):
         self.menu.parent.mkdir(parents=True)
-        self.menu.write_text('{\n  "update.firmware": {"when":"! omarchy-hw-vm"},\n'
-                             '  "update.hardware.wifi": {"when":"! omarchy-hw-vm","label":"Mine"},\n}\n')
+        self.menu.write_text('{\n  "update.firmware": {"when":"! sigmaos-hw-vm"},\n'
+                             '  "update.hardware.wifi": {"when":"! sigmaos-hw-vm","label":"Mine"},\n}\n')
         self.state.mkdir(parents=True)
         (self.state / "menu-entries").write_text("5\n")
         self.entries()
         parsed = self.parse(self.menu.read_text())
         self.assertEqual(parsed["update.firmware"]["label"], "Firmware")
-        self.assertEqual(parsed["update.hardware.wifi"], {"when": "! omarchy-hw-vm", "label": "Mine"})
+        self.assertEqual(parsed["update.hardware.wifi"], {"when": "! sigmaos-hw-vm", "label": "Mine"})
         # Nothing re-added; only rows of later releases are new.
         self.assertEqual(set(parsed), {"update.firmware", "update.hardware.wifi", "setup.import-previous-vm",
                                        "appearance.top-bar.indicators.battery-percentage-on",
                                        "appearance.top-bar.indicators.battery-percentage-off"})
 
-    def test_without_omarchys_menu_only_own_rows_are_added(self):
-        self.omarchy.unlink()
+    def test_without_sigmaoss_menu_only_own_rows_are_added(self):
+        self.sigmaos.unlink()
         self.entries()
         self.assertEqual(set(self.parse(self.menu.read_text())), self.OWN)
 
@@ -833,17 +833,17 @@ class MenuEntries(unittest.TestCase):
                          {"setup.security.onepassword-touch-id", "setup.import-previous-vm"} | self.CHANGED)
         self.entries()
         self.assertEqual(len(self.parse(self.menu.read_text())), 2 + len(self.CHANGED))
-        self.assertEqual(self.menu.read_text().count("// Try Omarchy:"), 1)
+        self.assertEqual(self.menu.read_text().count("// Try SigmaOS:"), 1)
 
     def test_an_existing_header_is_not_repeated(self):
         self.menu.parent.mkdir(parents=True)
-        self.menu.write_text("{\n  // Try Omarchy: Mac app settings and Touch ID (added once each; safe to remove).\n}\n")
+        self.menu.write_text("{\n  // Try SigmaOS: Mac app settings and Touch ID (added once each; safe to remove).\n}\n")
         self.state.mkdir(parents=True)
         (self.state / "menu-entries").write_text("2\n")
         self.entries()
         text = self.menu.read_text()
         self.assertEqual(set(self.parse(text)), {"setup.import-previous-vm"} | self.CHANGED)
-        self.assertEqual(text.count("// Try Omarchy:"), 1)
+        self.assertEqual(text.count("// Try SigmaOS:"), 1)
 
     def test_keeps_user_rows_and_creates_missing_file(self):
         self.menu.parent.mkdir(parents=True)
@@ -853,16 +853,16 @@ class MenuEntries(unittest.TestCase):
         other = Path(tempfile.mkdtemp())
         subprocess.run(["python3", str(LIB / "menu-entries")], env={**os.environ, **self.env, "HOME": str(other)},
                        check=True)
-        created = other / ".config/omarchy/extensions/omarchy-menu.jsonc"
-        self.assertIn("setup.try-omarchy", self.parse(created.read_text()))
+        created = other / ".config/sigmaos/extensions/sigmaos-menu.jsonc"
+        self.assertIn("setup.try-sigmaos", self.parse(created.read_text()))
 
-    def test_the_settings_row_and_desktop_entry_say_try_omarchy(self):
+    def test_the_settings_row_and_desktop_entry_say_try_sigmaos(self):
         self.entries()
-        self.assertEqual(self.parse(self.menu.read_text())["setup.try-omarchy"]["label"], "Try Omarchy Settings")
+        self.assertEqual(self.parse(self.menu.read_text())["setup.try-sigmaos"]["label"], "Try SigmaOS Settings")
         entry = configparser.ConfigParser(interpolation=None)
         entry.optionxform = str
-        entry.read(FILES / "usr/share/applications/try-omarchy-settings.desktop")
-        self.assertEqual(entry["Desktop Entry"]["Name"], "Try Omarchy Settings")
+        entry.read(FILES / "usr/share/applications/try-sigmaos-settings.desktop")
+        self.assertEqual(entry["Desktop Entry"]["Name"], "Try SigmaOS Settings")
 
 
 class IdleDefaults(unittest.TestCase):
@@ -870,8 +870,8 @@ class IdleDefaults(unittest.TestCase):
 
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
-        self.shell = self.home / ".config/omarchy/shell.json"
-        self.marker = self.home / ".local/state/try-omarchy/idle-defaults"
+        self.shell = self.home / ".config/sigmaos/shell.json"
+        self.marker = self.home / ".local/state/try-sigmaos/idle-defaults"
 
     def run_once(self):
         subprocess.run(["python3", str(LIB / "idle-defaults")], check=True,
@@ -897,7 +897,7 @@ class IdleDefaults(unittest.TestCase):
         self.assertEqual(self.shell.read_text(), custom)
         self.assertTrue(self.marker.exists())
 
-    def test_waits_for_omarchy_and_leaves_other_files_alone(self):
+    def test_waits_for_sigmaos_and_leaves_other_files_alone(self):
         self.run_once()
         self.assertFalse(self.marker.exists())  # retried at the next login
         self.write("{ not json")
@@ -909,20 +909,20 @@ class IdleDefaults(unittest.TestCase):
 class Rtkit(unittest.TestCase):
     def test_mac_sleep_does_not_demote_pipewire(self):
         drop_in = (FILES / "usr/lib/systemd/system/rtkit-daemon.service.d"
-                   / "10-try-omarchy-no-canary.conf").read_text()
+                   / "10-try-sigmaos-no-canary.conf").read_text()
         self.assertIn("[Service]\nExecStart=\nExecStart=/usr/lib/rtkit-daemon --no-canary\n", drop_in)
 
 
 class Locale(unittest.TestCase):
     def seed(self, pending):
         tmp = Path(tempfile.mkdtemp())
-        (tmp / "cmdline").write_text("tryomarchy.keyboard=jis tryomarchy.locale=ja_JP.UTF-8\n")
+        (tmp / "cmdline").write_text("trysigmaos.keyboard=jis trysigmaos.locale=ja_JP.UTF-8\n")
         (tmp / "locale.conf").write_text("LANG=en_US.UTF-8\nLC_TIME=en_GB.UTF-8\n")
         if pending:
             (tmp / "pending").touch()
-        subprocess.run(["/bin/sh", str(FILES / "usr/bin/try-omarchy-locale")], check=True, env={**os.environ,
-            "TRY_OMARCHY_LOCALE_CMDLINE_PATH": str(tmp / "cmdline"), "TRY_OMARCHY_LOCALE_CONF_PATH": str(tmp / "locale.conf"),
-            "TRY_OMARCHY_LOCALE_PENDING_PATH": str(tmp / "pending"), "TRY_OMARCHY_LOCALE_SKIP_GENERATE": "1"})
+        subprocess.run(["/bin/sh", str(FILES / "usr/bin/try-sigmaos-locale")], check=True, env={**os.environ,
+            "TRY_SIGMAOS_LOCALE_CMDLINE_PATH": str(tmp / "cmdline"), "TRY_SIGMAOS_LOCALE_CONF_PATH": str(tmp / "locale.conf"),
+            "TRY_SIGMAOS_LOCALE_PENDING_PATH": str(tmp / "pending"), "TRY_SIGMAOS_LOCALE_SKIP_GENERATE": "1"})
         return (tmp / "locale.conf").read_text(), (tmp / "pending").exists()
 
     def test_seeds_only_while_owner_provisioning_is_pending(self):
@@ -940,35 +940,35 @@ class GuestStatus(unittest.TestCase):
 
     def test_report_shape(self):
         module = self.load()
-        versions = {"try-omarchy": "0.1.0-1", "omarchy-dev": "4.0.0.r1-1", "linux-omarchy": "7.2.8-11"}
+        versions = {"try-sigmaos": "0.1.0-1", "sigmaos-dev": "4.0.0.r1-1", "linux-sigmaos": "7.2.8-11"}
         module.package_version = versions.get
         module.channel = lambda: "edge"
         module.INSTALL_STATE = Path("/nonexistent")
         report = json.loads(module.report())
         self.assertEqual(report["protocol"], 1)
         self.assertEqual(report["package"], "0.1.0-1")
-        self.assertEqual(report["omarchy"], "4.0.0.r1-1")
+        self.assertEqual(report["sigmaos"], "4.0.0.r1-1")
         self.assertEqual(report["channel"], "edge")
         self.assertEqual(report["kernel"]["installed"], "7.2.8-11")
         self.assertLess(len(module.report()), 4096)
 
 
 class PackageInstall(unittest.TestCase):
-    def test_waits_for_omarchys_first_boot_hardware_setup(self):
+    def test_waits_for_sigmaoss_first_boot_hardware_setup(self):
         # Both run pacman at first boot; a second transaction fails on the lock.
-        unit = (FILES / "usr/lib/systemd/system/try-omarchy-package-install.service").read_text()
+        unit = (FILES / "usr/lib/systemd/system/try-sigmaos-package-install.service").read_text()
         after = re.search(r"^After=(.*)$", unit, re.M).group(1).split()
-        self.assertIn("omarchy-provision-hardware.service", after)
-        self.assertRegex(unit, r"(?m)^Before=.*omarchy-provision-owner\.service")
+        self.assertIn("sigmaos-provision-hardware.service", after)
+        self.assertRegex(unit, r"(?m)^Before=.*sigmaos-provision-owner\.service")
 
     def test_name_pattern_matches_launcher(self):
         install = (LIB / "package-install").read_text()
         launcher = (Path(__file__).resolve().parents[3] / "macos/run-qemu-gpu.sh").read_text()
-        pattern = r"try-omarchy-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst"
+        pattern = r"try-sigmaos-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst"
         self.assertIn(pattern, install.replace("^", "").replace("$", ""))
         self.assertIn(pattern, launcher.replace("^", "").replace("$", ""))
-        for name, ok in (("try-omarchy-0.1.0-1-aarch64.pkg.tar.zst", True),
-                         ("try-omarchy-0.1.0-1-aarch64.pkg.tar.zst/../x", False),
+        for name, ok in (("try-sigmaos-0.1.0-1-aarch64.pkg.tar.zst", True),
+                         ("try-sigmaos-0.1.0-1-aarch64.pkg.tar.zst/../x", False),
                          ("other-0.1-1-aarch64.pkg.tar.zst", False)):
             self.assertEqual(bool(re.fullmatch(pattern, name)), ok, name)
 
@@ -985,13 +985,13 @@ class AudioBridge(unittest.TestCase):
     # Each pactl run is a client PipeWire, WirePlumber and the shell react to;
     # polling them every 0.25 s kept ~70% of a core busy on an idle desktop.
     def test_queries_pipewire_only_on_relevant_events(self):
-        bridge = load(FILES / "usr/bin/omarchy-native-audio-bridge", "audio_bridge")
+        bridge = load(FILES / "usr/bin/sigmaos-native-audio-bridge", "audio_bridge")
         sent, calls = [], []
         mirror = bridge.PipeWireMirror(sent.append)
         mirror.module_ids = ["7"]
-        mirror.output_uids = {"omarchy_host_output_a": "A"}
-        defaults = {"get-default-sink": "omarchy_host_output_a\n", "get-default-source": "x\n"}
-        modules = ["7\tmodule-remap-sink\tsink_name=omarchy_host_output_a"]
+        mirror.output_uids = {"sigmaos_host_output_a": "A"}
+        defaults = {"get-default-sink": "sigmaos_host_output_a\n", "get-default-source": "x\n"}
+        modules = ["7\tmodule-remap-sink\tsink_name=sigmaos_host_output_a"]
 
         failing = []
 
@@ -1047,7 +1047,7 @@ class AudioBridge(unittest.TestCase):
     # A failed read backs off up to 30 s. After PipeWire restarts, the next
     # default change must run at once, not wait for the old graph's backoff.
     def test_resubscribe_drops_the_retry_backoff(self):
-        bridge = load(FILES / "usr/bin/omarchy-native-audio-bridge", "audio_bridge")
+        bridge = load(FILES / "usr/bin/sigmaos-native-audio-bridge", "audio_bridge")
         mirror = bridge.PipeWireMirror(lambda message: None)
         calls, now = [], [100.0]
 
@@ -1080,7 +1080,7 @@ class AudioBridge(unittest.TestCase):
 class ClockRecovery(unittest.TestCase):
     def recover(self, rtc_name):
         module = load(LIB / "guest-clock-recover", "guest_clock_recover")
-        files = {"/run/try-omarchy/cmdline": "omarchy.qemu_virgl=1\n",
+        files = {"/run/try-sigmaos/cmdline": "sigmaos.qemu_virgl=1\n",
                  "/sys/class/rtc/rtc0/name": rtc_name,
                  "/sys/class/rtc/rtc0/since_epoch": "1792335311\n"}
         with mock.patch("os.geteuid", return_value=0), \
@@ -1101,7 +1101,7 @@ class ClockRecovery(unittest.TestCase):
 
     def test_a_step_redraws_the_bar_clock_and_resyncs_ntp(self):
         self.recover("rtc-efi rtc-efi.0\n")
-        self.assertEqual(self.calls, [["restart", "try-omarchy-clock-refresh.service"],
+        self.assertEqual(self.calls, [["restart", "try-sigmaos-clock-refresh.service"],
                                       ["try-restart", "systemd-timesyncd.service"]])
 
     def test_other_clocks_are_not_trusted(self):
@@ -1111,10 +1111,10 @@ class ClockRecovery(unittest.TestCase):
     def test_the_refresh_runs_outside_the_recovery_sandbox(self):
         # runuser needs more than CAP_SYS_TIME, and the shell lives in ~.
         units = FILES / "usr/lib/systemd/system"
-        recovery = (units / "try-omarchy-clock-recovery.service").read_text()
+        recovery = (units / "try-sigmaos-clock-recovery.service").read_text()
         self.assertIn("CapabilityBoundingSet=CAP_SYS_TIME", recovery)
-        refresh = (units / "try-omarchy-clock-refresh.service").read_text()
-        self.assertIn("ExecStart=/usr/lib/try-omarchy/clock-refresh --after-step\n", refresh)
+        refresh = (units / "try-sigmaos-clock-refresh.service").read_text()
+        self.assertIn("ExecStart=/usr/lib/try-sigmaos/clock-refresh --after-step\n", refresh)
         self.assertNotIn("CapabilityBoundingSet", refresh)
         self.assertNotIn("[Install]", refresh)  # started only by the recovery
 
@@ -1143,19 +1143,19 @@ class ClockRefresh(unittest.TestCase):
 
 
 class Power(unittest.TestCase):
-    def test_sleep_uses_omarchys_own_off_switch(self):
-        # bin/omarchy-sleep-disabled tests for exactly this file; the System
+    def test_sleep_uses_sigmaoss_own_off_switch(self):
+        # bin/sigmaos-sleep-disabled tests for exactly this file; the System
         # menu then hides Suspend and Hibernate.
-        conf = FILES / "etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf"
+        conf = FILES / "etc/systemd/sleep.conf.d/sigmaos-sleep-disabled.conf"
         parser = configparser.ConfigParser()
         parser.optionxform = str
         parser.read(conf)
         self.assertEqual(dict(parser["Sleep"]), {"AllowSuspend": "no", "AllowHibernation": "no",
                                                  "AllowSuspendThenHibernate": "no", "AllowHybridSleep": "no"})
-        self.assertIn("'etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf'", (PACKAGE / "PKGBUILD").read_text())
+        self.assertIn("'etc/systemd/sleep.conf.d/sigmaos-sleep-disabled.conf'", (PACKAGE / "PKGBUILD").read_text())
 
     def test_ntp_is_enabled_on_install_and_once_on_upgrade(self):
-        install = (PACKAGE / "try-omarchy.install").read_text()
+        install = (PACKAGE / "try-sigmaos.install").read_text()
         self.assertIn("systemctl enable --now systemd-timesyncd.service", install)
         post_install = install[install.index("post_install()"):install.index("post_upgrade()")]
         post_upgrade = install[install.index("post_upgrade()"):]
@@ -1177,19 +1177,19 @@ class Power(unittest.TestCase):
             for old, restarted in (("0.1.0-27", True), ("0.1.0-38", True), ("0.1.0-39", False)):
                 log.write_text("")
                 subprocess.run(["/bin/bash", "-c", 'source "$1"; post_upgrade 0.1.0-39 "$2"', "bash",
-                                str(PACKAGE / "try-omarchy.install"), old], check=True, env={
+                                str(PACKAGE / "try-sigmaos.install"), old], check=True, env={
                     **os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "TEST_LOG": str(log)})
-                self.assertEqual("try-restart try-omarchy-host-config.service" in log.read_text().splitlines(),
+                self.assertEqual("try-restart try-sigmaos-host-config.service" in log.read_text().splitlines(),
                                  restarted, old)
-        unit = (PACKAGE / "files/usr/lib/systemd/system/try-omarchy-host-config.service").read_text()
+        unit = (PACKAGE / "files/usr/lib/systemd/system/try-sigmaos-host-config.service").read_text()
         self.assertIn("RemainAfterExit=yes", unit)
-        install = (PACKAGE / "files/usr/lib/systemd/system/try-omarchy-package-install.service").read_text()
+        install = (PACKAGE / "files/usr/lib/systemd/system/try-sigmaos-package-install.service").read_text()
         self.assertIn("Before=display-manager.service", install)
 
 
 class ScreenRecording(unittest.TestCase):
     def test_wf_recorder_is_the_fallback_for_virgl(self):
-        # gpu-screen-recorder refuses VirGL; Omarchy falls back to wf-recorder.
+        # gpu-screen-recorder refuses VirGL; SigmaOS falls back to wf-recorder.
         recipe = (PACKAGE / "PKGBUILD").read_text()
         self.assertIn("'wf-recorder: screen recording", recipe)
         factory = (PACKAGE.parent.parent / "factory/build-image.sh").read_text()
@@ -1206,23 +1206,23 @@ class Dependencies(unittest.TestCase):
         block = recipe[recipe.index("depends=(\n"):]
         names = re.findall(r"'([^']+)'", block[:block.index(")")])
         self.assertEqual(names, ["bash", "dkms", "fcitx5-chewing", "fcitx5-hangul", "fcitx5-mozc", "gtk3",
-                                 "linux-omarchy-headers", "noto-fonts-cjk", "openssl", "polkit", "python",
+                                 "linux-sigmaos-headers", "noto-fonts-cjk", "openssl", "polkit", "python",
                                  "python-gobject", "systemd", "v4l2loopback-dkms"])
 
 
 class PowerKey(unittest.TestCase):
-    def test_app_shutdown_powers_off_after_omarchys_ignore_default(self):
-        dropin = FILES / "usr/lib/systemd/logind.conf.d/90-try-omarchy-power-key.conf"
+    def test_app_shutdown_powers_off_after_sigmaoss_ignore_default(self):
+        dropin = FILES / "usr/lib/systemd/logind.conf.d/90-try-sigmaos-power-key.conf"
         self.assertIn("HandlePowerKey=poweroff", dropin.read_text())
-        # Omarchy's 10-ignore-power-button.conf sorts first, so this one wins.
+        # SigmaOS's 10-ignore-power-button.conf sorts first, so this one wins.
         self.assertGreater(dropin.name, "10-ignore-power-button.conf")
-        self.assertIn("systemctl kill -s HUP systemd-logind.service", (PACKAGE / "try-omarchy.install").read_text())
+        self.assertIn("systemctl kill -s HUP systemd-logind.service", (PACKAGE / "try-sigmaos.install").read_text())
 
 
 class Recipe(unittest.TestCase):
     def test_battery_sources_and_backups_exist(self):
         recipe = (PACKAGE / "PKGBUILD").read_text()
-        for name in ("dkms.conf", "Makefile", "try-omarchy-battery.c"):
+        for name in ("dkms.conf", "Makefile", "try-sigmaos-battery.c"):
             self.assertTrue((PACKAGE / "battery" / name).is_file(), name)
         for backup in re.findall(r"'(etc/[^']+)'", recipe):
             self.assertTrue((FILES / backup).is_file(), backup)
@@ -1234,23 +1234,23 @@ class Recipe(unittest.TestCase):
         self.assertNotIn("cp -r", build)
 
     def test_console_drop_in_keeps_the_screen_primary(self):
-        text = (FILES / "etc/limine-entry-tool.d/50-try-omarchy-console.conf").read_text()
+        text = (FILES / "etc/limine-entry-tool.d/50-try-sigmaos-console.conf").read_text()
         line = next(line for line in text.splitlines() if line.startswith("KERNEL_CMDLINE[default]+="))
         consoles = re.findall(r"console=(\w+)", line)
         self.assertEqual(consoles, ["hvc0", "tty0"])
         self.assertIn("plymouth.ignore-serial-consoles", line)
 
     def test_initramfs_loads_virtio_gpu_for_plymouth(self):
-        text = (FILES / "etc/mkinitcpio.conf.d/90-try-omarchy-vm.conf").read_text()
+        text = (FILES / "etc/mkinitcpio.conf.d/90-try-sigmaos-vm.conf").read_text()
         self.assertIn("MODULES+=(virtio_gpu)", text.splitlines())
-        self.assertIn("'etc/mkinitcpio.conf.d/90-try-omarchy-vm.conf'", (PACKAGE / "PKGBUILD").read_text())
+        self.assertIn("'etc/mkinitcpio.conf.d/90-try-sigmaos-vm.conf'", (PACKAGE / "PKGBUILD").read_text())
 
     def test_cpu_drop_in_hides_sme_without_sve(self):
         # The M4 has SME but no SVE; QEMU under HVF cannot hide SME.
-        text = (FILES / "etc/limine-entry-tool.d/50-try-omarchy-cpu.conf").read_text()
+        text = (FILES / "etc/limine-entry-tool.d/50-try-sigmaos-cpu.conf").read_text()
         lines = [line for line in text.splitlines() if line.startswith("KERNEL_CMDLINE[default]+=")]
         self.assertEqual(lines, ['KERNEL_CMDLINE[default]+=" arm64.nosme"'])
-        self.assertIn("'etc/limine-entry-tool.d/50-try-omarchy-cpu.conf'", (PACKAGE / "PKGBUILD").read_text())
+        self.assertIn("'etc/limine-entry-tool.d/50-try-sigmaos-cpu.conf'", (PACKAGE / "PKGBUILD").read_text())
 
     def test_upgrade_rebuilds_limine_once_for_boot_changes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1264,11 +1264,11 @@ class Recipe(unittest.TestCase):
             for boot, expected in ((limine, ["limine-update "]), (tmp / "missing.conf", [])):
                 log.write_text("")
                 subprocess.run(["/bin/bash", "-c", 'source "$1"; _rebuild_limine "$2"', "bash",
-                                str(PACKAGE / "try-omarchy.install"), boot], check=True,
+                                str(PACKAGE / "try-sigmaos.install"), boot], check=True,
                                env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "TEST_LOG": str(log)})
                 calls = [line for line in log.read_text().splitlines() if line.startswith("limine-update")]
                 self.assertEqual(calls, expected, boot.name)
-        install = (PACKAGE / "try-omarchy.install").read_text()
+        install = (PACKAGE / "try-sigmaos.install").read_text()
         self.assertIn('if [ "$(vercmp "$2" 0.1.0-40)" -lt 0 ]; then\n    _rebuild_limine\n', install)
 
     def test_chromium_takes_input_methods(self):
@@ -1280,19 +1280,19 @@ LIMINE_HEADER = "timeout: 1\nquiet: yes\ndefault_entry: 2\n"
 
 
 def limine_os_entry(machine_id, kernels):
-    return (f"/+Omarchy\n### This OS entry is auto-generated by limine-entry-tool\ncomment: Omarchy\n"
+    return (f"/+SigmaOS\n### This OS entry is auto-generated by limine-entry-tool\ncomment: SigmaOS\n"
             f"comment: machine-id={machine_id} order-priority=50 \n" + "".join(kernels))
 
 
-def limine_kernel(paths, name="linux-omarchy", protocol="linux"):
+def limine_kernel(paths, name="linux-sigmaos", protocol="linux"):
     return (f"  //{name}\n  ### This kernel entry is auto-generated by limine-entry-tool\n"
-            f"  comment: Kernel version: 7.2.8-23-omarchy\n  comment: kernel-id={name} \n  protocol: {protocol}\n"
+            f"  comment: Kernel version: 7.2.8-23-sigmaos\n  comment: kernel-id={name} \n  protocol: {protocol}\n"
             + "".join(f"  {key}: {value}\n" for key, value in paths) + "  cmdline: root=PARTUUID=x rw\n")
 
 
-FACTORY_KERNEL = limine_kernel([("module_path", f"boot():/{BUILD_ID}/linux-omarchy/initramfs#39330a"),
-                                ("path", f"boot():/{BUILD_ID}/linux-omarchy/vmlinuz#cab69b")])
-VM_KERNEL = limine_kernel([("path", "boot():/EFI/Linux/omarchy_linux-omarchy.efi#abcd")], protocol="efi")
+FACTORY_KERNEL = limine_kernel([("module_path", f"boot():/{BUILD_ID}/linux-sigmaos/initramfs#39330a"),
+                                ("path", f"boot():/{BUILD_ID}/linux-sigmaos/vmlinuz#cab69b")])
+VM_KERNEL = limine_kernel([("path", "boot():/EFI/Linux/sigmaos_linux-sigmaos.efi#abcd")], protocol="efi")
 
 # Removes a top-level entry by machine ID, as limine-entry-tool --remove-entry does.
 REMOVE_ENTRY_STUB = r"""#!/usr/bin/env python3
@@ -1324,12 +1324,12 @@ class FactoryBootEntry(unittest.TestCase):
         self.log.write_text("")
         for relative, text in (("etc/machine-id", VM_ID + "\n"),
                                ("etc/default/limine", 'ESP_PATH="/boot"\nENABLE_UKI=yes\n'),
-                               ("var/lib/omarchy/image/target.booted",
-                                "format=1\nplatform=aarch64\nbuilder=try-omarchy-upstream\nchannel=edge\n"),
-                               (f"boot/{BUILD_ID}/linux-omarchy/vmlinuz", "old kernel"),
-                               (f"boot/{BUILD_ID}/linux-omarchy/initramfs", "old initramfs"),
-                               ("boot/EFI/Linux/omarchy_linux-omarchy.efi", "new kernel"),
-                               (f"boot/{VM_ID}/linux-omarchy/vmlinuz", "new kernel")):
+                               ("var/lib/sigmaos/image/target.booted",
+                                "format=1\nplatform=aarch64\nbuilder=try-sigmaos-upstream\nchannel=edge\n"),
+                               (f"boot/{BUILD_ID}/linux-sigmaos/vmlinuz", "old kernel"),
+                               (f"boot/{BUILD_ID}/linux-sigmaos/initramfs", "old initramfs"),
+                               ("boot/EFI/Linux/sigmaos_linux-sigmaos.efi", "new kernel"),
+                               (f"boot/{VM_ID}/linux-sigmaos/vmlinuz", "new kernel")):
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
@@ -1341,7 +1341,7 @@ class FactoryBootEntry(unittest.TestCase):
         self.conf.write_text(LIMINE_HEADER + "\n" + "\n".join(entries))
 
     def run_script(self, **extra):
-        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "TRY_OMARCHY_ROOT": str(self.root),
+        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "TRY_SIGMAOS_ROOT": str(self.root),
                "TEST_LOG": str(self.log), "TEST_CONF": str(self.conf), **extra}
         return run(LIB / "factory-boot-entry", env=env)
 
@@ -1356,31 +1356,31 @@ class FactoryBootEntry(unittest.TestCase):
         self.assertEqual(self.calls(), [f"--remove-entry {BUILD_ID}"])
         self.assertEqual(self.machine_ids(), [VM_ID])
         self.assertFalse((self.boot / BUILD_ID).exists())
-        self.assertTrue((self.boot / VM_ID / "linux-omarchy/vmlinuz").is_file())
-        self.assertTrue((self.boot / "EFI/Linux/omarchy_linux-omarchy.efi").is_file())
+        self.assertTrue((self.boot / VM_ID / "linux-sigmaos/vmlinuz").is_file())
+        self.assertTrue((self.boot / "EFI/Linux/sigmaos_linux-sigmaos.efi").is_file())
         self.assertIn(BUILD_ID, result.stdout)
         self.log.write_text("")
         self.run_script()
         self.assertEqual(self.calls(), [])
 
     def test_waits_for_this_machines_own_entry(self):
-        # First boot before Omarchy's setup: the factory's entry is the only one.
+        # First boot before SigmaOS's setup: the factory's entry is the only one.
         self.write_conf(limine_os_entry(BUILD_ID, [FACTORY_KERNEL]))
         self.run_script()
         self.write_conf(limine_os_entry(BUILD_ID, [FACTORY_KERNEL]), limine_os_entry(VM_ID, []))
         self.run_script()
         self.assertEqual(self.calls(), [])
         self.assertEqual(self.machine_ids(), [BUILD_ID, VM_ID])
-        self.assertTrue((self.boot / BUILD_ID / "linux-omarchy/vmlinuz").is_file())
+        self.assertTrue((self.boot / BUILD_ID / "linux-sigmaos/vmlinuz").is_file())
 
     def test_only_in_a_vm_from_the_factory_image(self):
-        (self.root / "var/lib/omarchy/image/target.booted").write_text("format=1\nplatform=aarch64\n")
+        (self.root / "var/lib/sigmaos/image/target.booted").write_text("format=1\nplatform=aarch64\n")
         self.run_script()
         self.assertEqual(self.calls(), [])
-        (self.root / "var/lib/omarchy/image/target.booted").rename(self.root / "var/lib/omarchy/image/target")
+        (self.root / "var/lib/sigmaos/image/target.booted").rename(self.root / "var/lib/sigmaos/image/target")
         self.run_script()
         self.assertEqual(self.calls(), [])
-        (self.root / "var/lib/omarchy/image/target").write_text("format=1\nbuilder=try-omarchy-upstream\n")
+        (self.root / "var/lib/sigmaos/image/target").write_text("format=1\nbuilder=try-sigmaos-upstream\n")
         self.run_script()
         self.assertEqual(self.calls(), [f"--remove-entry {BUILD_ID}"])
 
@@ -1398,18 +1398,18 @@ class FactoryBootEntry(unittest.TestCase):
         cases = {
             "snapshots": limine_os_entry(BUILD_ID, [FACTORY_KERNEL, "  //Snapshots\n    comment: 1\n"]),
             "two kernels": limine_os_entry(BUILD_ID, [FACTORY_KERNEL, limine_kernel(
-                [("path", f"boot():/{BUILD_ID}/linux-omarchy/vmlinuz#cab69b")], name="linux-omarchy-fallback")]),
+                [("path", f"boot():/{BUILD_ID}/linux-sigmaos/vmlinuz#cab69b")], name="linux-sigmaos-fallback")]),
             "another kernel": limine_os_entry(BUILD_ID, [limine_kernel(
                 [("path", f"boot():/{BUILD_ID}/linux-lts/vmlinuz#cab69b")], name="linux-lts")]),
             "another UKI": limine_os_entry(BUILD_ID, [limine_kernel(
                 [("path", "boot():/EFI/Linux/arch-linux.efi#abcd")], protocol="efi")]),
             "a UKI as a module": limine_os_entry(BUILD_ID, [limine_kernel(
-                [("module_path", "boot():/EFI/Linux/omarchy_linux-omarchy.efi#abcd")], protocol="efi")]),
+                [("module_path", "boot():/EFI/Linux/sigmaos_linux-sigmaos.efi#abcd")], protocol="efi")]),
             "a path in capitals": limine_os_entry(BUILD_ID, [FACTORY_KERNEL + "  MODULE_PATH: boot():/unrelated/initramfs\n"]),
             "unindented snapshots": limine_os_entry(BUILD_ID, [FACTORY_KERNEL, (
-                f"//+Snapshots\n///Snapshot 1\nprotocol: linux\npath: boot():/{BUILD_ID}/linux-omarchy/vmlinuz\n")]),
+                f"//+Snapshots\n///Snapshot 1\nprotocol: linux\npath: boot():/{BUILD_ID}/linux-sigmaos/vmlinuz\n")]),
             "another directory": limine_os_entry(BUILD_ID, [limine_kernel(
-                [("path", f"boot():/{other}/linux-omarchy/vmlinuz#cab69b")])]),
+                [("path", f"boot():/{other}/linux-sigmaos/vmlinuz#cab69b")])]),
             "no kernel": limine_os_entry(BUILD_ID, []),
         }
         for name, entry in cases.items():
@@ -1419,10 +1419,10 @@ class FactoryBootEntry(unittest.TestCase):
                 self.run_script()
                 self.assertEqual(self.calls(), [])
                 self.assertEqual(self.machine_ids(), [BUILD_ID, VM_ID])
-                self.assertTrue((self.boot / BUILD_ID / "linux-omarchy/vmlinuz").is_file())
+                self.assertTrue((self.boot / BUILD_ID / "linux-sigmaos/vmlinuz").is_file())
 
     def test_leaves_a_directory_holding_more_than_the_factorys_kernel(self):
-        for extra in ("limine_history/vmlinuz", "linux-omarchy/notes", "linux-omarchy/vmlinuz.bak/x"):
+        for extra in ("limine_history/vmlinuz", "linux-sigmaos/notes", "linux-sigmaos/vmlinuz.bak/x"):
             with self.subTest(extra):
                 self.log.write_text("")
                 path = self.boot / BUILD_ID / extra
@@ -1433,8 +1433,8 @@ class FactoryBootEntry(unittest.TestCase):
                 self.assertEqual(self.machine_ids(), [BUILD_ID, VM_ID])
                 self.assertTrue(path.is_file())
                 subprocess.run(["rm", "-rf", str(self.boot / BUILD_ID / extra.split("/")[0])], check=True)
-                (self.boot / BUILD_ID / "linux-omarchy").mkdir(exist_ok=True)
-                (self.boot / BUILD_ID / "linux-omarchy/vmlinuz").write_text("old kernel")
+                (self.boot / BUILD_ID / "linux-sigmaos").mkdir(exist_ok=True)
+                (self.boot / BUILD_ID / "linux-sigmaos/vmlinuz").write_text("old kernel")
 
     def test_removes_a_factory_entry_that_boots_the_shared_uki(self):
         # Newer factories build the UKI that the VM's own entry later rebuilds.
@@ -1442,7 +1442,7 @@ class FactoryBootEntry(unittest.TestCase):
         self.run_script()
         self.assertEqual(self.calls(), [f"--remove-entry {BUILD_ID}"])
         self.assertEqual(self.machine_ids(), [VM_ID])
-        self.assertTrue((self.boot / "EFI/Linux/omarchy_linux-omarchy.efi").is_file())
+        self.assertTrue((self.boot / "EFI/Linux/sigmaos_linux-sigmaos.efi").is_file())
 
     def test_keeps_entries_without_a_machine_id(self):
         # FIND_BOOTLOADERS adds the firmware's fallback loader as its own entry.
@@ -1459,21 +1459,21 @@ class FactoryBootEntry(unittest.TestCase):
         self.assertEqual(self.machine_ids(), [VM_ID])
 
     def test_keeps_the_factory_entry_until_this_machines_kernel_is_there(self):
-        uki = self.boot / "EFI/Linux/omarchy_linux-omarchy.efi"
+        uki = self.boot / "EFI/Linux/sigmaos_linux-sigmaos.efi"
         for name, own, prepare in (
             ("missing UKI", limine_os_entry(VM_ID, [VM_KERNEL]), lambda: uki.unlink()),
             ("empty UKI", limine_os_entry(VM_ID, [VM_KERNEL]), lambda: uki.write_text("")),
             ("modules only", limine_os_entry(VM_ID, [limine_kernel(
-                [("module_path", "boot():/EFI/Linux/omarchy_linux-omarchy.efi#abcd")])]), lambda: None),
+                [("module_path", "boot():/EFI/Linux/sigmaos_linux-sigmaos.efi#abcd")])]), lambda: None),
             ("outside the ESP", limine_os_entry(VM_ID, [limine_kernel(
                 [("path", "boot():/../root/vmlinuz")])]), lambda: None),
             ("two entries", limine_os_entry(VM_ID, [VM_KERNEL]) + "\n" + limine_os_entry(VM_ID, [VM_KERNEL]),
              lambda: None),
             ("a space in the path", limine_os_entry(VM_ID, [limine_kernel(
-                [("path", "boot():/EFI/Linux/omarchy_linux-omarchy.efi missing.efi")], protocol="efi")]), lambda: None),
+                [("path", "boot():/EFI/Linux/sigmaos_linux-sigmaos.efi missing.efi")], protocol="efi")]), lambda: None),
             ("a missing module in capitals", limine_os_entry(VM_ID, [limine_kernel(
-                [("path", "boot():/EFI/Linux/omarchy_linux-omarchy.efi"),
-                 ("MODULE_PATH", f"boot():/{VM_ID}/linux-omarchy/missing-initramfs")])]), lambda: None),
+                [("path", "boot():/EFI/Linux/sigmaos_linux-sigmaos.efi"),
+                 ("MODULE_PATH", f"boot():/{VM_ID}/linux-sigmaos/missing-initramfs")])]), lambda: None),
         ):
             with self.subTest(name):
                 self.log.write_text("")
@@ -1483,14 +1483,14 @@ class FactoryBootEntry(unittest.TestCase):
                 self.run_script()
                 self.assertEqual(self.calls(), [])
                 self.assertIn(BUILD_ID, self.machine_ids())
-                self.assertTrue((self.boot / BUILD_ID / "linux-omarchy/vmlinuz").is_file())
+                self.assertTrue((self.boot / BUILD_ID / "linux-sigmaos/vmlinuz").is_file())
 
     def test_never_touches_this_machines_entry_or_directory(self):
         self.write_conf(limine_os_entry(VM_ID, [limine_kernel(
-            [("path", f"boot():/{VM_ID}/linux-omarchy/vmlinuz#cab69b")])]))
+            [("path", f"boot():/{VM_ID}/linux-sigmaos/vmlinuz#cab69b")])]))
         self.run_script()
         self.assertEqual(self.calls(), [])
-        self.assertTrue((self.boot / VM_ID / "linux-omarchy/vmlinuz").is_file())
+        self.assertTrue((self.boot / VM_ID / "linux-sigmaos/vmlinuz").is_file())
 
     def test_removes_the_entry_when_its_kernel_is_already_gone(self):
         subprocess.run(["rm", "-rf", str(self.boot / BUILD_ID)], check=True)
@@ -1506,30 +1506,30 @@ class FactoryBootEntry(unittest.TestCase):
     def test_keeps_the_kernel_when_the_entry_stays(self):
         self.run_script(TEST_REMOVE_FAILS="1")
         self.assertEqual(self.machine_ids(), [BUILD_ID, VM_ID])
-        self.assertTrue((self.boot / BUILD_ID / "linux-omarchy/vmlinuz").is_file())
+        self.assertTrue((self.boot / BUILD_ID / "linux-sigmaos/vmlinuz").is_file())
 
     def test_runs_after_first_boot_setup_and_once_on_upgrade(self):
-        drop_in = (FILES / "usr/lib/systemd/system/omarchy-provision-owner.service.d/10-try-omarchy-native.conf")
-        self.assertIn("\nExecStartPost=-/usr/lib/try-omarchy/factory-boot-entry\n", drop_in.read_text())
-        install = (PACKAGE / "try-omarchy.install").read_text()
+        drop_in = (FILES / "usr/lib/systemd/system/sigmaos-provision-owner.service.d/10-try-sigmaos-native.conf")
+        self.assertIn("\nExecStartPost=-/usr/lib/try-sigmaos/factory-boot-entry\n", drop_in.read_text())
+        install = (PACKAGE / "try-sigmaos.install").read_text()
         self.assertIn('if [ "$(vercmp "$2" 0.1.0-42)" -lt 0 ]; then\n    _remove_factory_boot_entry\n', install)
         self.assertTrue(os.access(LIB / "factory-boot-entry", os.X_OK))
 
 
 class InputInit(unittest.TestCase):
-    STOCK = ("# Omarchy binds Super+I.\n[Hotkey/TriggerKeys]\n0=Zenkaku_Hankaku\n1=Hangul\n\n"
+    STOCK = ("# SigmaOS binds Super+I.\n[Hotkey/TriggerKeys]\n0=Zenkaku_Hankaku\n1=Hangul\n\n"
              "[Hotkey/ActivateKeys]\n0=Henkan\n\n[Hotkey/DeactivateKeys]\n0=Muhenkan\n\n"
              "[Behavior]\nActiveByDefault=False\n")
 
     def setUp(self):
-        self.module = load(FILES / "usr/bin/try-omarchy-input-init", "input_init")
+        self.module = load(FILES / "usr/bin/try-sigmaos-input-init", "input_init")
         self.tmp = Path(tempfile.mkdtemp())
         self.config = self.tmp / "fcitx5/config"
-        self.marker = self.tmp / "state/try-omarchy/fcitx-jis-v1"
+        self.marker = self.tmp / "state/try-sigmaos/fcitx-jis-v1"
         self.stock = self.tmp / "stock"
         self.stock.write_text(self.STOCK)
 
-    def init(self, cmdline="omarchy.qemu_virgl=1 tryomarchy.keyboard=jis"):
+    def init(self, cmdline="sigmaos.qemu_virgl=1 trysigmaos.keyboard=jis"):
         return self.module.initialize(self.config, self.marker, cmdline, self.stock)
 
     def test_maps_kana_and_eisu_once(self):
@@ -1547,14 +1547,14 @@ class InputInit(unittest.TestCase):
         self.assertFalse(self.init())
         self.assertEqual(self.config.read_text(), "edited\n")
 
-    def test_seeds_from_omarchy_when_missing_and_ignores_other_keyboards(self):
-        self.assertFalse(self.init("tryomarchy.keyboard=ansi"))
+    def test_seeds_from_sigmaos_when_missing_and_ignores_other_keyboards(self):
+        self.assertFalse(self.init("trysigmaos.keyboard=ansi"))
         self.assertFalse(self.config.exists())
         self.assertTrue(self.init())
         self.assertIn("0=Henkan\n1=Hangul\n", self.config.read_text())
 
     def mode_keys(self):
-        return self.module.initialize_mode_keys(self.config, self.tmp / "state/try-omarchy/fcitx-mode-keys-v1")
+        return self.module.initialize_mode_keys(self.config, self.tmp / "state/try-sigmaos/fcitx-mode-keys-v1")
 
     def test_adds_the_mac_switch_keys_to_an_older_profile_once(self):
         self.config.parent.mkdir()
@@ -1581,7 +1581,7 @@ class InputInit(unittest.TestCase):
 
 class TimeZone(unittest.TestCase):
     def setUp(self):
-        self.module = load(FILES / "usr/bin/try-omarchy-timezone", "timezone")
+        self.module = load(FILES / "usr/bin/try-sigmaos-timezone", "timezone")
         self.tmp = Path(tempfile.mkdtemp())
         self.zoneinfo = self.tmp / "zoneinfo"
         for zone in ("Asia/Tokyo", "Europe/Lisbon", "UTC"):
@@ -1641,7 +1641,7 @@ class TimeZone(unittest.TestCase):
 
     def test_mac_zone_comes_from_the_launch_until_the_agent_runs(self):
         cmdline = self.tmp / "cmdline"
-        cmdline.write_text("omarchy.qemu_virgl=1 tryomarchy.timezone=Asia/Tokyo\n")
+        cmdline.write_text("sigmaos.qemu_virgl=1 trysigmaos.timezone=Asia/Tokyo\n")
         host = self.tmp / "host-timezone"
         self.assertEqual(self.module.mac_zone(host, cmdline), "Asia/Tokyo")
         self.assertEqual(self.module.mirror_label(host, self.zoneinfo, cmdline), "Same as macOS")
@@ -1654,7 +1654,7 @@ class TimeZone(unittest.TestCase):
         self.link("Asia/Tokyo")  # a new inode, same zone
         self.sync("Asia/Tokyo")
         self.assertEqual(self.mode(), "auto")
-        self.link("UTC")  # chosen in Omarchy's time zone menu
+        self.link("UTC")  # chosen in SigmaOS's time zone menu
         self.assertFalse(self.sync("Europe/Lisbon"))
         self.assertEqual(self.mode(), "manual")
 
@@ -1664,19 +1664,19 @@ class TimeZoneMenu(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         log = tmp / "log"
         stubs = {
-            "try-omarchy-timezone": f'case $1 in --mirror-label) [ -n "{mac}" ] && echo "{mac}" || exit 1;;'
+            "try-sigmaos-timezone": f'case $1 in --mirror-label) [ -n "{mac}" ] && echo "{mac}" || exit 1;;'
                                     f' --mode) echo {mode};; esac',
             "timedatectl": 'case $1 in list-timezones) printf "Asia/Tokyo\\nUTC\\n";; show) echo Asia/Tokyo;; esac',
-            "omarchy-menu-select": f'cat > "{tmp}/options"; echo "$@" > "{tmp}/args"; echo "{choice}"',
-            "omarchy-i18n": 'echo "$@"',
+            "sigmaos-menu-select": f'cat > "{tmp}/options"; echo "$@" > "{tmp}/args"; echo "{choice}"',
+            "sigmaos-i18n": 'echo "$@"',
             "sudo": f'echo sudo "$@" >> "{log}"',
-            "omarchy-shell": f'echo shell "$@" >> "{log}"',
-            "omarchy-notification-send": f'echo notify "$@" >> "{log}"',
+            "sigmaos-shell": f'echo shell "$@" >> "{log}"',
+            "sigmaos-notification-send": f'echo notify "$@" >> "{log}"',
         }
         for name, body in stubs.items():
             (tmp / name).write_text(f"#!/bin/sh\n{body}\n")
             (tmp / name).chmod(0o755)
-        subprocess.run(["/bin/bash", str(FILES / "usr/bin/try-omarchy-timezone-menu")], check=True,
+        subprocess.run(["/bin/bash", str(FILES / "usr/bin/try-sigmaos-timezone-menu")], check=True,
                        env={**os.environ, "PATH": f"{tmp}:/usr/bin:/bin"})
         return (tmp / "options").read_text().splitlines(), (tmp / "args").read_text(), log.read_text()
 
@@ -1684,23 +1684,23 @@ class TimeZoneMenu(unittest.TestCase):
         options, args, log = self.pick("Same as macOS")
         self.assertEqual(options, ["Same as macOS", "Asia/Tokyo", "UTC"])
         self.assertIn("--selected Same as macOS", args)
-        self.assertIn("sudo -n try-omarchy-timezone --follow-mac", log)
+        self.assertIn("sudo -n try-sigmaos-timezone --follow-mac", log)
         self.assertIn("follows macOS (Asia/Tokyo)", log)
 
     def test_a_zone_is_a_fixed_choice(self):
         options, args, log = self.pick("UTC", mode="fixed")
         self.assertIn("--selected Asia/Tokyo", args)
-        self.assertIn("sudo -n try-omarchy-timezone --select UTC", log)
+        self.assertIn("sudo -n try-sigmaos-timezone --select UTC", log)
 
-    def test_without_the_mac_channel_it_is_omarchys_list(self):
+    def test_without_the_mac_channel_it_is_sigmaoss_list(self):
         options, _, log = self.pick("UTC", mac="")
         self.assertEqual(options, ["Asia/Tokyo", "UTC"])
         self.assertIn("--select UTC", log)
 
     def test_sudo_allows_only_the_pickers_commands(self):
-        rule = (FILES / "etc/sudoers.d/try-omarchy-timezone").read_text()
+        rule = (FILES / "etc/sudoers.d/try-sigmaos-timezone").read_text()
         commands = [line.split("NOPASSWD: ", 1)[1] for line in rule.splitlines() if "NOPASSWD:" in line]
-        self.assertEqual(commands[0], "/usr/bin/try-omarchy-timezone --follow-mac")
+        self.assertEqual(commands[0], "/usr/bin/try-sigmaos-timezone --follow-mac")
         pattern = commands[1].split(" ", 1)[1]
         self.assertTrue(pattern.startswith("^--select ") and pattern.endswith("$"))
         for allowed in ("--select UTC", "--select America/Argentina/Buenos_Aires", "--select Etc/GMT+3"):
@@ -1712,7 +1712,7 @@ class TimeZoneMenu(unittest.TestCase):
 
 
 class Ghostty(unittest.TestCase):
-    WRAPPER = FILES / "usr/lib/try-omarchy/bin/ghostty"
+    WRAPPER = FILES / "usr/lib/try-sigmaos/bin/ghostty"
 
     def launch(self, *args):
         tmp = Path(tempfile.mkdtemp())
@@ -1720,7 +1720,7 @@ class Ghostty(unittest.TestCase):
         stub.write_text('#!/bin/sh\necho "LIBGL_ALWAYS_SOFTWARE=$LIBGL_ALWAYS_SOFTWARE"\nprintf "%s\\n" "$@"\n')
         stub.chmod(0o755)
         result = subprocess.run([str(self.WRAPPER), *args], capture_output=True, text=True, check=True,
-                                env={**os.environ, "TRY_OMARCHY_GHOSTTY": str(stub)})
+                                env={**os.environ, "TRY_SIGMAOS_GHOSTTY": str(stub)})
         return result.stdout.splitlines()
 
     def test_ghostty_renders_in_software_and_its_shells_keep_the_gpu(self):
@@ -1732,40 +1732,40 @@ class Ghostty(unittest.TestCase):
 
     def test_missing_ghostty_says_how_to_install_it(self):
         result = subprocess.run([str(self.WRAPPER)], capture_output=True, text=True,
-                                env={**os.environ, "TRY_OMARCHY_GHOSTTY": "/nonexistent"})
+                                env={**os.environ, "TRY_SIGMAOS_GHOSTTY": "/nonexistent"})
         self.assertEqual(result.returncode, 127)
         self.assertIn("Install > Terminal > Ghostty", result.stderr)
 
     def test_every_launch_path_uses_the_wrapper(self):
         # The session takes PATH from the login shell, so it is set there;
         # environment.d keeps XDG_DATA_DIRS, which the shell leaves alone.
-        environment = (FILES / "usr/lib/environment.d/90-try-omarchy.conf").read_text()
+        environment = (FILES / "usr/lib/environment.d/90-try-sigmaos.conf").read_text()
         self.assertNotIn("\nPATH=", environment)
-        self.assertIn("XDG_DATA_DIRS=/usr/share/try-omarchy/xdg:", environment)
-        profile = FILES / "etc/profile.d/try-omarchy.sh"
+        self.assertIn("XDG_DATA_DIRS=/usr/share/try-sigmaos/xdg:", environment)
+        profile = FILES / "etc/profile.d/try-sigmaos.sh"
         twice = subprocess.run(["/bin/sh", "-c", f". {profile}; . {profile}; echo $PATH"], capture_output=True,
                                text=True, check=True, env={**os.environ, "PATH": "/usr/bin:/bin"})
-        self.assertEqual(twice.stdout.strip(), "/usr/lib/try-omarchy/bin:/usr/bin:/bin")
+        self.assertEqual(twice.stdout.strip(), "/usr/lib/try-sigmaos/bin:/usr/bin:/bin")
         entry = configparser.ConfigParser(interpolation=None, strict=False)
         entry.optionxform = str
-        entry.read(FILES / "usr/share/try-omarchy/ghostty/com.mitchellh.ghostty.desktop")
+        entry.read(FILES / "usr/share/try-sigmaos/ghostty/com.mitchellh.ghostty.desktop")
         for section in entry.sections():
             self.assertEqual(entry[section]["Exec"],
-                             "/usr/lib/try-omarchy/bin/ghostty --gtk-single-instance=true", section)
+                             "/usr/lib/try-sigmaos/bin/ghostty --gtk-single-instance=true", section)
         # Hidden until the Ghostty package is installed.
         self.assertEqual(entry["Desktop Entry"]["TryExec"], "/usr/bin/ghostty")
         self.assertEqual(entry["Desktop Entry"]["X-TerminalArgExec"], "-e")
         # Ghostty 1.3.1's unit, with the wrapper in place of /usr/bin/ghostty.
         drop_in = (FILES / "usr/lib/systemd/user/app-com.mitchellh.ghostty.service.d"
-                   / "10-try-omarchy-software-gl.conf").read_text()
-        self.assertIn("ExecStart=\nExecStart=/usr/lib/try-omarchy/bin/ghostty "
+                   / "10-try-sigmaos-software-gl.conf").read_text()
+        self.assertIn("ExecStart=\nExecStart=/usr/lib/try-sigmaos/bin/ghostty "
                       "--gtk-single-instance=true --initial-window=false\n", drop_in)
         # Stock notify-reload fails under systemd 262 (no SIGUSR2 handler at READY).
         self.assertIn("\nType=dbus\n", drop_in)
 
 
 class GhosttyDesktopEntry(unittest.TestCase):
-    SCRIPT = FILES / "usr/lib/try-omarchy/ghostty-desktop-entry"
+    SCRIPT = FILES / "usr/lib/try-sigmaos/ghostty-desktop-entry"
 
     def run_script(self, installed, *args):
         tmp = Path(tempfile.mkdtemp())
@@ -1776,16 +1776,16 @@ class GhosttyDesktopEntry(unittest.TestCase):
         if installed:
             ghostty.write_text("#!/bin/sh\n")
             ghostty.chmod(0o755)
-        env = {"TRY_OMARCHY_GHOSTTY_ENTRY": str(source), "TRY_OMARCHY_XDG_APPLICATIONS": str(tmp / "xdg"),
-               "TRY_OMARCHY_GHOSTTY": str(ghostty)}
+        env = {"TRY_SIGMAOS_GHOSTTY_ENTRY": str(source), "TRY_SIGMAOS_XDG_APPLICATIONS": str(tmp / "xdg"),
+               "TRY_SIGMAOS_GHOSTTY": str(ghostty)}
         run(self.SCRIPT, *args, env=env)
         return tmp / "xdg/com.mitchellh.ghostty.desktop", source, env
 
     def test_entry_exists_only_while_ghostty_is_installed(self):
-        # Omarchy's launcher ignores TryExec.
+        # SigmaOS's launcher ignores TryExec.
         link, source, env = self.run_script(installed=True)
         self.assertEqual(Path(os.readlink(link)), source)
-        run(self.SCRIPT, env={**env, "TRY_OMARCHY_GHOSTTY": "/nonexistent"})
+        run(self.SCRIPT, env={**env, "TRY_SIGMAOS_GHOSTTY": "/nonexistent"})
         self.assertFalse(link.is_symlink())
         link, _, env = self.run_script(installed=False)
         self.assertFalse(link.is_symlink())
@@ -1797,20 +1797,20 @@ class GhosttyDesktopEntry(unittest.TestCase):
 
     def test_hooks_follow_ghostty_and_this_package(self):
         hooks = FILES / "usr/share/libalpm/hooks"
-        after = (hooks / "try-omarchy-ghostty.hook").read_text()
+        after = (hooks / "try-sigmaos-ghostty.hook").read_text()
         for line in ("Operation = Install", "Operation = Upgrade", "Operation = Remove",
-                     "Target = usr/bin/ghostty", "Target = usr/lib/try-omarchy/ghostty-desktop-entry",
-                     "When = PostTransaction", "Exec = /usr/lib/try-omarchy/ghostty-desktop-entry\n"):
+                     "Target = usr/bin/ghostty", "Target = usr/lib/try-sigmaos/ghostty-desktop-entry",
+                     "When = PostTransaction", "Exec = /usr/lib/try-sigmaos/ghostty-desktop-entry\n"):
             self.assertIn(line, after)
-        before = (hooks / "try-omarchy-ghostty-remove.hook").read_text()
+        before = (hooks / "try-sigmaos-ghostty-remove.hook").read_text()
         self.assertIn("When = PreTransaction", before)
-        self.assertIn("Exec = /usr/lib/try-omarchy/ghostty-desktop-entry --remove", before)
-        self.assertIn('install -d "$pkgdir/usr/share/try-omarchy/xdg/applications"',
+        self.assertIn("Exec = /usr/lib/try-sigmaos/ghostty-desktop-entry --remove", before)
+        self.assertIn('install -d "$pkgdir/usr/share/try-sigmaos/xdg/applications"',
                       (PACKAGE / "PKGBUILD").read_text())
 
 
 class Kitty(unittest.TestCase):
-    WRAPPER = FILES / "usr/lib/try-omarchy/bin/kitty"
+    WRAPPER = FILES / "usr/lib/try-sigmaos/bin/kitty"
 
     def launch(self, *args):
         tmp = Path(tempfile.mkdtemp())
@@ -1818,7 +1818,7 @@ class Kitty(unittest.TestCase):
         stub.write_text('#!/bin/sh\necho "LIBGL_ALWAYS_SOFTWARE=$LIBGL_ALWAYS_SOFTWARE"\nprintf "%s\\n" "$@"\n')
         stub.chmod(0o755)
         return subprocess.run([str(self.WRAPPER), *args], capture_output=True, text=True, check=True,
-                              env={**os.environ, "TRY_OMARCHY_KITTY": str(stub)}).stdout.splitlines()
+                              env={**os.environ, "TRY_SIGMAOS_KITTY": str(stub)}).stdout.splitlines()
 
     def test_kitty_renders_in_software_and_its_shells_do_not_inherit_it(self):
         # A bare env name leaves the variable empty (false to Mesa) in Kitty's children.
@@ -1836,15 +1836,15 @@ class TimedatectlShim(unittest.TestCase):
         real = tmp / "timedatectl"
         real.write_text(f'#!/bin/sh\necho real "$@" >> "{log}"\n[ "$1" = list-timezones ] && printf "Asia/Tokyo\\nUTC\\n"\nexit 0\n')
         real.chmod(0o755)
-        tool = tmp / "try-omarchy-timezone"
+        tool = tmp / "try-sigmaos-timezone"
         tool.write_text("#!/bin/sh\n"
                         f'echo tool "$@" >> "{log}"\n'
                         f'[ "$1" = --mirror-label ] && {{ {"echo \"Same as macOS\"" if mac else "exit 1"}; exit $?; }}\n'
                         f'exit {0 if select_ok else 1}\n')
         tool.chmod(0o755)
         out = subprocess.run([str(LIB / "shims/timedatectl"), *args], capture_output=True, text=True, check=True,
-                             env={**os.environ, "TRY_OMARCHY_TIMEDATECTL": str(real),
-                                  "TRY_OMARCHY_TIMEZONE_COMMAND": str(tool)}).stdout.splitlines()
+                             env={**os.environ, "TRY_SIGMAOS_TIMEDATECTL": str(real),
+                                  "TRY_SIGMAOS_TIMEZONE_COMMAND": str(tool)}).stdout.splitlines()
         return out, log.read_text().splitlines()
 
     def test_lists_same_as_macos_first(self):
@@ -1867,7 +1867,7 @@ class TimedatectlShim(unittest.TestCase):
         self.assertEqual(log, ["real show -p Timezone"])
 
     def test_policy_tool_calls_the_real_command_by_path(self):
-        tool = (FILES / "usr/bin/try-omarchy-timezone").read_text()
+        tool = (FILES / "usr/bin/try-sigmaos-timezone").read_text()
         self.assertIn('TIMEDATECTL = "/usr/bin/timedatectl"', tool)
         self.assertNotIn('["timedatectl"', tool)
 
@@ -1878,34 +1878,34 @@ class SetupFormDefaults(unittest.TestCase):
         environment = tmp / "run/setup-form.env"
         if stale:
             environment.parent.mkdir()
-            environment.write_text('OMARCHY_FORM_TIMEZONE_DEFAULT="Same as macOS"\n')
-        tool = tmp / "try-omarchy-timezone"
+            environment.write_text('SIGMAOS_FORM_TIMEZONE_DEFAULT="Same as macOS"\n')
+        tool = tmp / "try-sigmaos-timezone"
         tool.write_text("#!/bin/sh\n"
                         f'[ "$1" = --mirror-label ] && {{ {"echo \"Same as macOS\"" if mac else "exit 1"}; exit $?; }}\n'
                         f'[ "$1" = --mode ] && echo {mode}\n')
         tool.chmod(0o755)
         subprocess.run([str(LIB / "setup-form-defaults")], check=True,
-                       env={**os.environ, "TRY_OMARCHY_SETUP_FORM_ENV": str(environment),
-                            "TRY_OMARCHY_TIMEZONE_COMMAND": str(tool)})
+                       env={**os.environ, "TRY_SIGMAOS_SETUP_FORM_ENV": str(environment),
+                            "TRY_SIGMAOS_TIMEZONE_COMMAND": str(tool)})
         return environment.read_text() if environment.exists() else None
 
     def test_preselects_same_as_macos_until_the_guest_chooses(self):
-        self.assertEqual(self.defaults(), 'OMARCHY_FORM_TIMEZONE_DEFAULT="Same as macOS"\n')
+        self.assertEqual(self.defaults(), 'SIGMAOS_FORM_TIMEZONE_DEFAULT="Same as macOS"\n')
         self.assertIsNone(self.defaults(mode="fixed", stale=True))
         self.assertIsNone(self.defaults(mac=False, stale=True))
 
     def test_only_owner_setup_sees_it(self):
-        drop_in = (FILES / "usr/lib/systemd/system/omarchy-provision-owner.service.d"
-                   / "10-try-omarchy-native.conf").read_text()
-        self.assertIn("Environment=PATH=/usr/lib/try-omarchy/shims:", drop_in)
-        self.assertIn("ExecStartPre=-/usr/lib/try-omarchy/setup-form-defaults\n", drop_in)
-        self.assertIn("EnvironmentFile=-/run/try-omarchy/setup-form.env\n", drop_in)
-        self.assertIn("/run/try-omarchy/setup-form.env", (LIB / "setup-form-defaults").read_text())
+        drop_in = (FILES / "usr/lib/systemd/system/sigmaos-provision-owner.service.d"
+                   / "10-try-sigmaos-native.conf").read_text()
+        self.assertIn("Environment=PATH=/usr/lib/try-sigmaos/shims:", drop_in)
+        self.assertIn("ExecStartPre=-/usr/lib/try-sigmaos/setup-form-defaults\n", drop_in)
+        self.assertIn("EnvironmentFile=-/run/try-sigmaos/setup-form.env\n", drop_in)
+        self.assertIn("/run/try-sigmaos/setup-form.env", (LIB / "setup-form-defaults").read_text())
 
 
 class Hyprland(unittest.TestCase):
     def test_cursor_is_hidden_again_after_the_screensaver(self):
-        profile = (FILES / "usr/share/try-omarchy/hyprland.lua").read_text()
+        profile = (FILES / "usr/share/try-sigmaos/hyprland.lua").read_text()
         handler = profile[profile.index('hl.on("window.destroy"'):]
         self.assertIn("invisible = true", handler[:200])
 
@@ -1920,7 +1920,7 @@ class Hyprland(unittest.TestCase):
 class AuthenticationState(unittest.TestCase):
     def setUp(self):
         self.broker = load(LIB / "native-authentication-broker", "broker")
-        self.directory = Path(tempfile.mkdtemp()) / "try-omarchy"
+        self.directory = Path(tempfile.mkdtemp()) / "try-sigmaos"
         self.path = self.directory / "native-authentication.json"
 
     def save(self):
@@ -1942,20 +1942,20 @@ class AuthenticationState(unittest.TestCase):
             self.save()
 
     def test_boot_repairs_directories_earlier_packages_locked(self):
-        rule = (FILES / "usr/lib/tmpfiles.d/try-omarchy.conf").read_text()
-        self.assertIn("\nd /var/lib/try-omarchy 0755 root root -\n", rule)
+        rule = (FILES / "usr/lib/tmpfiles.d/try-sigmaos.conf").read_text()
+        self.assertIn("\nd /var/lib/try-sigmaos 0755 root root -\n", rule)
 
 
 class OnePassword(unittest.TestCase):
     def test_enables_the_shipped_unit(self):
-        command = (FILES / "usr/bin/try-omarchy-onepassword-touch-id").read_text()
-        self.assertIn('unit="try-omarchy-onepassword-touch-id@$user.service"', command)
-        self.assertTrue((FILES / "usr/lib/systemd/system/try-omarchy-onepassword-touch-id@.service").is_file())
+        command = (FILES / "usr/bin/try-sigmaos-onepassword-touch-id").read_text()
+        self.assertIn('unit="try-sigmaos-onepassword-touch-id@$user.service"', command)
+        self.assertTrue((FILES / "usr/lib/systemd/system/try-sigmaos-onepassword-touch-id@.service").is_file())
         self.assertIn("sudo systemctl enable --now", command)
 
 
 class ImportPrevious(unittest.TestCase):
-    """try-omarchy-import-previous against a fake, already mounted old disk."""
+    """try-sigmaos-import-previous against a fake, already mounted old disk."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -1976,7 +1976,7 @@ class ImportPrevious(unittest.TestCase):
         log = []
         for name, reason, when in (("neovim", None, 2000), ("glibc", "1", 2000), ("htop", None, 2000),
                                    ("spotify", None, 2000), ("vulkan-swrast", None, 500),
-                                   ("linux-aarch64", None, 2000), ("try-omarchy-runtime", None, 2000)):
+                                   ("linux-aarch64", None, 2000), ("try-sigmaos-runtime", None, 2000)):
             (local / f"{name}-1").mkdir(parents=True)
             desc = f"%NAME%\n{name}\n\n" + (f"%REASON%\n{reason}\n\n" if reason else "")
             (local / f"{name}-1/desc").write_text(desc)
@@ -1994,10 +1994,10 @@ class ImportPrevious(unittest.TestCase):
             (bin_dir / name).write_text(f"#!/bin/bash\n{body}\n")
             (bin_dir / name).chmod(0o755)
         self.env = {"HOME": str(self.home), "PATH": f"{bin_dir}:{os.environ['PATH']}", "TEST_LOG": str(self.log),
-                    "TRY_OMARCHY_SUDO": "", "TRY_OMARCHY_PREVIOUS_MOUNT": str(self.old)}
+                    "TRY_SIGMAOS_SUDO": "", "TRY_SIGMAOS_PREVIOUS_MOUNT": str(self.old)}
 
     def run_import(self, *args):
-        return subprocess.run([str(FILES / "usr/bin/try-omarchy-import-previous"), *args], capture_output=True,
+        return subprocess.run([str(FILES / "usr/bin/try-sigmaos-import-previous"), *args], capture_output=True,
                               text=True, check=True, env={**os.environ, **self.env})
 
     def test_copies_visible_files_and_portable_settings_without_replacing(self):
@@ -2007,7 +2007,7 @@ class ImportPrevious(unittest.TestCase):
         self.assertEqual(args[-1], f"{self.home}/")
         old_home = self.old / "home/dudas"
         copied = sorted(arg.removeprefix(f"{old_home}/./") for arg in args if arg.startswith(f"{old_home}/./"))
-        # Not the old Omarchy configuration, caches, nor through either shared-folder link.
+        # Not the old SigmaOS configuration, caches, nor through either shared-folder link.
         self.assertEqual(copied, [".config/git", ".gitconfig", ".ssh", "Documents", "projects"])
 
     def test_dry_run_and_user_choice(self):
@@ -2020,7 +2020,7 @@ class ImportPrevious(unittest.TestCase):
         result = self.run_import("--packages")
         self.assertEqual(self.log.read_text(), "pacman -S --needed htop\n")
         self.assertIn("spotify", result.stdout)
-        for name in ("try-omarchy-runtime", "linux-aarch64", "vulkan-swrast"):
+        for name in ("try-sigmaos-runtime", "linux-aarch64", "vulkan-swrast"):
             self.assertNotIn(name, result.stdout)
 
 

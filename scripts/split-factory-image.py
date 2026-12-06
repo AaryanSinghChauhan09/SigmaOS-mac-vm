@@ -4,7 +4,7 @@
 GitHub release assets must stay under 2 GiB, so the image is published as
 consecutive byte ranges with their own digests. The app downloads them into
 one file and checks every part and the whole image
-(macos/Sources/OmarchyVMHelper/FactoryImageDownload.swift).
+(macos/Sources/SigmaOSVMHelper/FactoryImageDownload.swift).
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ def split(image: Path, factory: dict, base_url: str, output: Path, part_bytes: i
         raise ValueError("the image needs more than 64 parts; raise the part size")
     return {
         "format": 1,
-        "kind": "try-omarchy-factory-download",
+        "kind": "try-sigmaos-factory-download",
         "identity": identity,
         "image": {"bytes": sum(part["bytes"] for part in parts), "sha256": expected},
         "parts": parts,

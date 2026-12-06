@@ -1,17 +1,17 @@
-# Maintainer: Try Omarchy <https://github.com/omacom/try-omarchy>
+# Maintainer: Try SigmaOS <https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm>
 #
-# Everything Try Omarchy adds to a stock aarch64 Omarchy install running in
+# Everything Try SigmaOS adds to a stock aarch64 SigmaOS install running in
 # the Mac app's VM: the host bridges (clipboard, audio, camera, battery, time
 # zone, Touch ID, settings), the Mac shared folder, the launcher's per-boot
 # settings, and the Hyprland display and input profile for the VM. It never
 # edits a file another package owns; see guest/package/README.md.
 
-pkgname=try-omarchy
+pkgname=try-sigmaos
 pkgver=0.1.0
 pkgrel=47
-pkgdesc='Mac host integration for Omarchy running in Try Omarchy'
+pkgdesc='Mac host integration for SigmaOS running in Try SigmaOS'
 arch=('aarch64')
-url='https://github.com/omacom/try-omarchy'
+url='https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm'
 license=('MIT')
 # The app installs this package at a VM's boot (package-install) from its own
 # copy, with no guarantee of network or a current package database. A new
@@ -25,7 +25,7 @@ depends=(
   'fcitx5-hangul'
   'fcitx5-mozc'
   'gtk3'
-  'linux-omarchy-headers'
+  'linux-sigmaos-headers'
   'noto-fonts-cjk'
   'openssl'
   'polkit'
@@ -39,14 +39,14 @@ optdepends=(
 )
 backup=(
   'etc/chromium-flags.conf'
-  'etc/limine-entry-tool.d/50-try-omarchy-console.conf'
-  'etc/limine-entry-tool.d/50-try-omarchy-cpu.conf'
-  'etc/mkinitcpio.conf.d/90-try-omarchy-vm.conf'
-  'etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf'
+  'etc/limine-entry-tool.d/50-try-sigmaos-console.conf'
+  'etc/limine-entry-tool.d/50-try-sigmaos-cpu.conf'
+  'etc/mkinitcpio.conf.d/90-try-sigmaos-vm.conf'
+  'etc/systemd/sleep.conf.d/sigmaos-sleep-disabled.conf'
 )
-install=try-omarchy.install
+install=try-sigmaos.install
 options=('!debug' '!strip')
-_battery=try-omarchy-battery
+_battery=try-sigmaos-battery
 _battery_version=1.3.0
 
 package() {
@@ -54,16 +54,16 @@ package() {
   chmod 0750 "$pkgdir/etc/sudoers.d"
   chmod 0440 "$pkgdir/etc/sudoers.d/"*
   # Watched by the launcher from login; ghostty-desktop-entry links into it.
-  install -d "$pkgdir/usr/share/try-omarchy/xdg/applications"
+  install -d "$pkgdir/usr/share/try-sigmaos/xdg/applications"
   for _file in dkms.conf Makefile "$_battery.c"; do
     install -Dm0644 "$startdir/battery/$_file" "$pkgdir/usr/src/$_battery-$_battery_version/$_file"
   done
   install -d "$pkgdir/etc/fonts/conf.d"
-  ln -s /usr/share/fontconfig/conf.default/30-try-omarchy.conf "$pkgdir/etc/fonts/conf.d/30-try-omarchy.conf"
-  # Omarchy reads a platform's camera cutouts here; generic aarch64 has no
+  ln -s /usr/share/fontconfig/conf.default/30-try-sigmaos.conf "$pkgdir/etc/fonts/conf.d/30-try-sigmaos.conf"
+  # SigmaOS reads a platform's camera cutouts here; generic aarch64 has no
   # platform package, and the Mac's notch is known only at boot (host-config).
-  install -d "$pkgdir/usr/share/omarchy-platform"
-  ln -s /run/try-omarchy/display-cutouts.json "$pkgdir/usr/share/omarchy-platform/display-cutouts.json"
+  install -d "$pkgdir/usr/share/sigmaos-platform"
+  ln -s /run/try-sigmaos/display-cutouts.json "$pkgdir/usr/share/sigmaos-platform/display-cutouts.json"
   install -Dm0644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  printf '%s\n' "$pkgver-$pkgrel" >"$pkgdir/usr/share/try-omarchy/version"
+  printf '%s\n' "$pkgver-$pkgrel" >"$pkgdir/usr/share/try-sigmaos/version"
 }

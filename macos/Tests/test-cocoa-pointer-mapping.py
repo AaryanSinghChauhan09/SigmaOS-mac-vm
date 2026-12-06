@@ -34,7 +34,7 @@ class CocoaPointerMappingTests(unittest.TestCase):
         builder = BUILDER.read_text(encoding="utf-8")
         digest = hashlib.sha256(PATCH.read_bytes()).hexdigest()
         self.assertIn(f"pointer_mapping_patch_sha256={digest}", builder)
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa pointer-mapping patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa pointer-mapping patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.MULTILINE)
         # Only the pointer modifier, multi-display, guest-layout, host-shortcuts and release-key patches, made against this one, come later.
         self.assertEqual(applied[applied.index("pointer_mapping_patch") + 1:],

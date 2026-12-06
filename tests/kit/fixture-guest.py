@@ -3,7 +3,7 @@
 
 The factory needs privileged ARM64 Docker and is 3 GB, and a kit carries only
 the image's download manifest. This writes the files build-app.sh reads, with
-a small placeholder image, and a placeholder try-omarchy package named the way
+a small placeholder image, and a placeholder try-sigmaos package named the way
 guest/package/build.sh names the real one. Nothing here boots.
 """
 
@@ -17,15 +17,15 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "omarchy-aarch64-edge.img"
+IMAGE = "sigmaos-aarch64-edge.img"
 
 
 def package_name() -> str:
-    pkgbuild = (ROOT / "guest/package/try-omarchy/PKGBUILD").read_text(encoding="utf-8")
+    pkgbuild = (ROOT / "guest/package/try-sigmaos/PKGBUILD").read_text(encoding="utf-8")
     fields = {key: re.search(rf"^{key}=\(?'?([A-Za-z0-9._+-]+)", pkgbuild, re.M) for key in ("pkgver", "pkgrel", "arch")}
     if not all(fields.values()):
-        raise ValueError("cannot read the package version from guest/package/try-omarchy/PKGBUILD")
-    return "try-omarchy-{pkgver}-{pkgrel}-{arch}.pkg.tar.zst".format(**{key: match[1] for key, match in fields.items()})
+        raise ValueError("cannot read the package version from guest/package/try-sigmaos/PKGBUILD")
+    return "try-sigmaos-{pkgver}-{pkgrel}-{arch}.pkg.tar.zst".format(**{key: match[1] for key, match in fields.items()})
 
 
 def write(output: Path) -> None:
@@ -43,13 +43,13 @@ def write(output: Path) -> None:
     }
     (output / "factory.json").write_text(json.dumps(factory, indent=2) + "\n")
     package = package_name()
-    (output / "packages.txt").write_text("try-omarchy " + package.removeprefix("try-omarchy-").rsplit("-", 1)[0] + "\n")
+    (output / "packages.txt").write_text("try-sigmaos " + package.removeprefix("try-sigmaos-").rsplit("-", 1)[0] + "\n")
     names = [compressed.name, "factory.json", "packages.txt"]
     (output / "SHA256SUMS").write_text("".join(
         f"{hashlib.sha256((output / name).read_bytes()).hexdigest()}  {name}\n" for name in names))
     packages = output / "packages"
     packages.mkdir(exist_ok=True)
-    for stale in packages.glob("try-omarchy-*.pkg.tar.zst"):
+    for stale in packages.glob("try-sigmaos-*.pkg.tar.zst"):
         stale.unlink()
     (packages / package).write_bytes(b"fixture package\n")
     print(f"[fixture] {output}: {compressed.name}, {package}")

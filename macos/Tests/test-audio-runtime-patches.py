@@ -50,17 +50,17 @@ class AudioRuntimePatchTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn(apply_line("main_loop_qos_patch"), builder)
 
-    def test_code_speaks_as_try_omarchy_and_credits_omacvm(self) -> None:
+    def test_code_speaks_as_try_sigmaos_and_credits_omacvm(self) -> None:
         for name in AUDIO.values():
             text = (PATCHES / name).read_text(encoding="utf-8")
             self.assertNotRegex(added(name), r"(?i)omacvm", name)
             self.assertIn("Adapted from OmacVM's patch of the same name (MIT,", text, name)
-        self.assertIn('"Try Omarchy: HDA sound pacing %s"', added("qemu-hda-no-catch-up.patch"))
-        self.assertIn("Try Omarchy: sound: the Mac's audio device works again", added("qemu-sdl-audio-playback-thread.patch"))
+        self.assertIn('"Try SigmaOS: HDA sound pacing %s"', added("qemu-hda-no-catch-up.patch"))
+        self.assertIn("Try SigmaOS: sound: the Mac's audio device works again", added("qemu-sdl-audio-playback-thread.patch"))
 
     def test_main_loop_qos_compiles_and_honours_the_opt_out(self) -> None:
         code = added("qemu-darwin-main-loop-qos.patch")
-        function = code[code.index("static void tryomarchy_main_loop_qos(void)"):]
+        function = code[code.index("static void trysigmaos_main_loop_qos(void)"):]
         function = function[: function.index("\n}\n") + 3]
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -71,7 +71,7 @@ class AudioRuntimePatchTests(unittest.TestCase):
                 "#include <pthread.h>\n#include <pthread/qos.h>\n#include <stdio.h>\n#include <stdlib.h>\n"
                 "#include <string.h>\n\n"
                 f"{function}\n"
-                "static void *qemu_main(void *opaque)\n{\n    (void)opaque;\n    tryomarchy_main_loop_qos();\n"
+                "static void *qemu_main(void *opaque)\n{\n    (void)opaque;\n    trysigmaos_main_loop_qos();\n"
                 "    printf(\"%d\\n\", qos_class_self() == QOS_CLASS_USER_INTERACTIVE);\n    return NULL;\n}\n\n"
                 "int main(void)\n{\n    pthread_t thread;\n    pthread_attr_t attributes;\n\n"
                 "    pthread_attr_init(&attributes);\n"
@@ -83,13 +83,13 @@ class AudioRuntimePatchTests(unittest.TestCase):
             binary = work / "qos"
             subprocess.run(shlex.split(os.environ.get("CC", "cc")) + [
                 "-Wall", "-Wextra", "-Werror", str(source), "-o", str(binary)], check=True)
-            environment = {k: v for k, v in os.environ.items() if k != "TRYOMARCHY_MAIN_LOOP_QOS"}
+            environment = {k: v for k, v in os.environ.items() if k != "TRYSIGMAOS_MAIN_LOOP_QOS"}
             raised = subprocess.run([str(binary)], capture_output=True, text=True, check=True, env=environment)
-            self.assertEqual(raised.stderr.strip(), "Try Omarchy: main loop QoS: user-interactive")
+            self.assertEqual(raised.stderr.strip(), "Try SigmaOS: main loop QoS: user-interactive")
             self.assertEqual(raised.stdout.strip(), "1")
             kept = subprocess.run([str(binary)], capture_output=True, text=True, check=True,
-                                  env={**environment, "TRYOMARCHY_MAIN_LOOP_QOS": "default"})
-            self.assertEqual(kept.stderr.strip(), "Try Omarchy: main loop QoS: default")
+                                  env={**environment, "TRYSIGMAOS_MAIN_LOOP_QOS": "default"})
+            self.assertEqual(kept.stderr.strip(), "Try SigmaOS: main loop QoS: default")
             self.assertEqual(kept.stdout.strip(), "0")
 
 

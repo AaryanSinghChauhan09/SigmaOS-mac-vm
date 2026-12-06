@@ -4,9 +4,9 @@
 # offer, so the stock package exits at startup. Run it on Mesa's software
 # renderer instead. The session puts this directory first on PATH, and the
 # package's Ghostty desktop entry and service drop-in call it too.
-ghostty=${TRY_OMARCHY_GHOSTTY:-/usr/bin/ghostty}
+ghostty=${TRY_SIGMAOS_GHOSTTY:-/usr/bin/ghostty}
 if [[ ! -x $ghostty ]]; then
-  echo "Ghostty isn't installed; choose Install > Terminal > Ghostty in the Omarchy menu." >&2
+  echo "Ghostty isn't installed; choose Install > Terminal > Ghostty in the SigmaOS menu." >&2
   exit 127
 fi
 export LIBGL_ALWAYS_SOFTWARE=1

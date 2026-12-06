@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Mirror macOS audio endpoints into the Omarchy PipeWire graph."""
+"""Mirror macOS audio endpoints into the SigmaOS PipeWire graph."""
 
 from __future__ import annotations
 
@@ -14,14 +14,14 @@ import time
 from typing import Any
 
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.audio")
-PREFIX = "omarchy_host_"
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.audio")
+PREFIX = "sigmaos_host_"
 REMAP_MODULES = {"module-remap-sink", "module-remap-source"}
 RETRY_DELAY_MAX = 30
 
 
 def log(message: str) -> None:
-    print(f"omarchy-native-audio-bridge: {message}", file=sys.stderr, flush=True)
+    print(f"sigmaos-native-audio-bridge: {message}", file=sys.stderr, flush=True)
 
 
 def run_pactl(*arguments: str, check: bool = True) -> str:

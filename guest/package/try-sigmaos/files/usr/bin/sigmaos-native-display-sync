@@ -2,15 +2,15 @@
 
 set -euo pipefail
 
-drm_root=${OMARCHY_DISPLAY_SYNC_DRM_ROOT:-/sys/class/drm}
-monitor_config=${OMARCHY_DISPLAY_SYNC_MONITOR_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors.lua}
-notch_refresh=${OMARCHY_DISPLAY_SYNC_NOTCH_REFRESH:-/usr/lib/try-omarchy/notch-refresh}
+drm_root=${SIGMAOS_DISPLAY_SYNC_DRM_ROOT:-/sys/class/drm}
+monitor_config=${SIGMAOS_DISPLAY_SYNC_MONITOR_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors.lua}
+notch_refresh=${SIGMAOS_DISPLAY_SYNC_NOTCH_REFRESH:-/usr/lib/try-sigmaos/notch-refresh}
 # host-config writes the Mac's arrangement here, one "OUTPUT XxY" per line.
-display_layout=${OMARCHY_DISPLAY_SYNC_LAYOUT:-/run/try-omarchy/display-layout}
-lock=${OMARCHY_DISPLAY_SYNC_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/try-omarchy-display-sync.lock}
-# Omarchy's monitor panel saves each monitor's position and scale here, keyed
-# by the identity omarchy-hyprland-monitor-identity prints.
-panel_settings=${OMARCHY_DISPLAY_SYNC_PANEL_SETTINGS:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings}
+display_layout=${SIGMAOS_DISPLAY_SYNC_LAYOUT:-/run/try-sigmaos/display-layout}
+lock=${SIGMAOS_DISPLAY_SYNC_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/try-sigmaos-display-sync.lock}
+# SigmaOS's monitor panel saves each monitor's position and scale here, keyed
+# by the identity sigmaos-hyprland-monitor-identity prints.
+panel_settings=${SIGMAOS_DISPLAY_SYNC_PANEL_SETTINGS:-${XDG_STATE_HOME:-$HOME/.local/state}/sigmaos/monitors/settings}
 
 preferred_mode_from_edid() { # edid [panel-scale]
   python3 - "$1" "$monitor_config" "${2:-}" <<'PY'
@@ -74,7 +74,7 @@ def modeline(
 
 
 def configured_scale() -> float | None:
-    # Omarchy's monitor panel saves a scale for each monitor; older Omarchy
+    # SigmaOS's monitor panel saves a scale for each monitor; older SigmaOS
     # wrote one numeric local in monitors.lua. Read them on each resync so a
     # running hotplug watcher also sees later zoom changes. Without either,
     # the live EDID's density-based scale applies.
@@ -87,7 +87,7 @@ def configured_scale() -> float | None:
     try:
         config = pathlib.Path(sys.argv[2]).read_text()
         match = re.search(
-            r"^\s*local\s+omarchy_monitor_scale\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*(?:--[^\n]*)?$",
+            r"^\s*local\s+sigmaos_monitor_scale\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*(?:--[^\n]*)?$",
             config,
             re.MULTILINE,
         )
@@ -123,7 +123,7 @@ def clean_scale(requested: float, width: int, height: int) -> str:
     # It searches scale values in 1/120 increments around the requested value;
     # choose the closest clean value here so an explicit dynamic scale does not
     # trigger its stale-physical-size fallback or a warning notification.
-    # Omarchy persists the effective clean scale, which can exceed its 4x
+    # SigmaOS persists the effective clean scale, which can exceed its 4x
     # preset. Enumerate divisors instead of imposing a preset-based upper bound.
     common_120 = gcd(width * 120, height * 120)
     requested_120 = round(min(requested, common_120 / 120) * 120)
@@ -327,12 +327,12 @@ raise SystemExit(0 if re.search(rule, lua) else 1)
 PY
 }
 
-# The position and scale Omarchy's monitor panel saved for an output, as
-# "POSITION|SCALE", or nothing. Older Omarchy has no panel, and
-# omarchy_monitor_panel_settings = false in monitors.lua turns it off.
+# The position and scale SigmaOS's monitor panel saved for an output, as
+# "POSITION|SCALE", or nothing. Older SigmaOS has no panel, and
+# sigmaos_monitor_panel_settings = false in monitors.lua turns it off.
 panel_setting() { # output
   local identity
-  [[ -r $panel_settings ]] && command -v omarchy-hyprland-monitor-identity >/dev/null || return 0
+  [[ -r $panel_settings ]] && command -v sigmaos-hyprland-monitor-identity >/dev/null || return 0
   if [[ -r $monitor_config ]] && python3 - "$monitor_config" <<'PY'
 import re
 import sys
@@ -341,12 +341,12 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as config:
     lua = config.read()
 lua = re.sub(r"--\[(=*)\[.*?\]\1\]", "", lua, flags=re.DOTALL)
 lua = re.sub(r"--[^\n]*", "", lua)
-raise SystemExit(0 if re.search(r"\bomarchy_monitor_panel_settings\s*=\s*false\b", lua) else 1)
+raise SystemExit(0 if re.search(r"\bsigmaos_monitor_panel_settings\s*=\s*false\b", lua) else 1)
 PY
   then
     return 0
   fi
-  identity=$(omarchy-hyprland-monitor-identity "$1" 2>/dev/null) || return 0
+  identity=$(sigmaos-hyprland-monitor-identity "$1" 2>/dev/null) || return 0
   awk -F'\t' -v identity="$identity" '
     NF >= 4 && $NF == identity { setting = $2 "|" $3 }
     END { if (setting != "") print setting }
@@ -401,14 +401,14 @@ apply_connected_modes() {
     # avoids using the stale fullscreen dimensions for Hyprland's auto scale.
     # Hyprland's Lua config parser requires eval instead of the legacy keyword
     # command. Each output gets its own rule, placed as the Mac arranges its
-    # displays; Omarchy's catch-all keeps its color and other policy for
+    # displays; SigmaOS's catch-all keeps its color and other policy for
     # anything else, and an output the user configured was skipped above.
     rule="hl.monitor({ output = \"$output\", mode = \"$mode\", position = \"$position\", scale = \"$scale\" })"
     if ! response=$(hyprctl eval "$rule" 2>&1); then
-      printf 'omarchy-native-display-sync: failed to apply %s to %s: %s\n' \
+      printf 'sigmaos-native-display-sync: failed to apply %s to %s: %s\n' \
         "$mode" "$output" "$response" >&2
     elif [[ $response != ok ]]; then
-      printf 'omarchy-native-display-sync: Hyprland rejected %s for %s: %s\n' \
+      printf 'sigmaos-native-display-sync: Hyprland rejected %s for %s: %s\n' \
         "$mode" "$output" "$response" >&2
     else
       # The bar follows a camera notch only once Quickshell reads the new
@@ -428,7 +428,7 @@ apply_connected_modes() {
 apply_preferred_modes() {
   mkdir -p "${lock%/*}" 2>/dev/null || true
   {
-    flock -w 30 9 || echo 'omarchy-native-display-sync: resyncing without the lock' >&2
+    flock -w 30 9 || echo 'sigmaos-native-display-sync: resyncing without the lock' >&2
     apply_connected_modes
   } 9>>"$lock"
 }

@@ -1,11 +1,11 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: map the pointer per axis and keep the window size
 
 The guest image fills the view on both axes, so the absolute pointer and the
 guest cursor use a ratio per axis, in view coordinates. The window keeps its
 size, never goes below the guest minimum, and tells the guest its size,
 which the guest follows.
-Applies after the other Try Omarchy Cocoa patches.
+Applies after the other Try SigmaOS Cocoa patches.
 
 diff --git a/ui/cocoa.m b/ui/cocoa.m
 --- a/ui/cocoa.m

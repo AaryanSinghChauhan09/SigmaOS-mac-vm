@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: re-enable the full grab tap after macOS disables it
 
-Applies after the Try Omarchy full-grab-focus patch.
+Applies after the Try SigmaOS full-grab-focus patch.
 
 macOS owns the lifetime of a CGEventTap, not the process that created it.
 When a tap's callback returns too slowly the window server disables the tap
@@ -48,7 +48,7 @@ server simply disables the tap again.
 +    }
 +
      NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
-     if (getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")) {
+     if (getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")) {
          [view isKeyboardCaptured];
 @@ -1337,6 +1344,14 @@
      return captured;

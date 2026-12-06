@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] audio/sdl: open the recording device off the BQL
 
 What: the SDL backend opens, switches and closes the recording device on a
@@ -25,7 +25,7 @@ Applies after qemu-sdl-audio-device-selection.patch and
 qemu-hda-full-ring-recovery.patch.
 
 Upstream: upstreamable in spirit (the SDL backend opens devices under the
-BQL), but it builds on the try-omarchy route patch; not sent.
+BQL), but it builds on the try-sigmaos route patch; not sent.
 
 Tested in OmacVM: OmacVM.app signed with the Developer ID, a fresh VM and an existing
 one: pw-record 5 s gives sound (not zeros) while SSH from the Mac and the
@@ -37,7 +37,7 @@ runs), and the VM powers off within seconds while a start is held.
 
 Adapted from OmacVM's patch of the same name (MIT,
 https://github.com/gillesgoetsch/OmacVM), with its log lines and
-environment variable renamed for Try Omarchy.
+environment variable renamed for Try SigmaOS.
 
 --- a/audio/sdlaudio.c
 +++ b/audio/sdlaudio.c

@@ -7,7 +7,7 @@ ARG TARGETARCH
 RUN test "$TARGETARCH" = arm64
 
 RUN apk add --no-cache bash curl gnupg pacman-makepkg zstd
-COPY guest/vendor/omarchy-pkgs/pacstrap-docker /usr/local/bin/pacstrap-docker
+COPY guest/vendor/sigmaos-pkgs/pacstrap-docker /usr/local/bin/pacstrap-docker
 RUN chmod 0755 /usr/local/bin/pacstrap-docker
 
 RUN mkdir -p /etc/pacman.d /usr/share/pacman/keyrings && \
@@ -35,9 +35,9 @@ RUN pacman-key --init && pacman-key --populate archlinuxarm && \
       dosfstools e2fsprogs jq kmod python util-linux zstd && \
     pacman -Scc --noconfirm
 
-# The reviewed Omarchy repository key (see guest/README.md), so the builder can
-# verify [omarchy] packages without a keyserver lookup.
-COPY guest/keys/omarchy.gpg guest/keys/omarchy-trusted guest/keys/omarchy-revoked /usr/share/pacman/keyrings/
+# The reviewed SigmaOS repository key (see guest/README.md), so the builder can
+# verify [sigmaos] packages without a keyserver lookup.
+COPY guest/keys/sigmaos.gpg guest/keys/sigmaos-trusted guest/keys/sigmaos-revoked /usr/share/pacman/keyrings/
 
 WORKDIR /workspace
 ENTRYPOINT ["/workspace/guest/factory/build-image.sh"]

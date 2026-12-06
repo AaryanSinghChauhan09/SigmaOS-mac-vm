@@ -34,12 +34,12 @@ class KitManifestTests(unittest.TestCase):
     def test_writes_the_app_version_protocol_and_date(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            app = work / "Try Omarchy.app"
+            app = work / "Try SigmaOS.app"
             (app / "Contents").mkdir(parents=True)
             output = work / "kit.json"
             built = datetime(2026, 10, 23, 9, 30, 5, tzinfo=timezone.utc)
             for describe, version in (("v1.2.3", "v1.2.3"), ("v1.2.3-2-gabcdef0", "development"), (None, "development")):
-                info = {} if describe is None else {"TryOmarchyBuildDescribe": describe}
+                info = {} if describe is None else {"TrySigmaOSBuildDescribe": describe}
                 (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
                 kit_manifest.write(REPOSITORY, app, output, built)
                 self.assertEqual(kit_manifest.read(output), {

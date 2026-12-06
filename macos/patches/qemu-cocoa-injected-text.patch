@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: translate injected text instead of placeholder keycodes
 
 --- a/ui/cocoa.m

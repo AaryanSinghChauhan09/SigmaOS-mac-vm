@@ -133,10 +133,10 @@ int main(void)
         assert(view->handledEvents == 2);
 
         /* Observation must pass every event through even while focused. */
-        setenv("TRYOMARCHY_INPUT_OBSERVE_ONLY", "1", 1);
+        setenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY", "1", 1);
         assert(handleTapEvent(NULL, kCGEventKeyDown, &event, view) == &event);
         assert(view->handledEvents == 2);
-        unsetenv("TRYOMARCHY_INPUT_OBSERVE_ONLY");
+        unsetenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY");
         assert(handleTapEvent(NULL, kCGEventTapDisabledByTimeout, &event, view) == &event);
         assert(handleTapEvent(NULL, kCGEventTapDisabledByUserInput, &event, view) == &event);
         assert(view->reenabledTaps == 2);

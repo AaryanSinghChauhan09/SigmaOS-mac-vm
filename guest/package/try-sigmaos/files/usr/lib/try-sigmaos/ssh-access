@@ -1,19 +1,19 @@
 #!/bin/bash
 # Start sshd for this boot only when the launcher forwards SSH
-# (tryomarchy.ssh_access=1), and open Omarchy's firewall for it: from the NAT
+# (trysigmaos.ssh_access=1), and open SigmaOS's firewall for it: from the NAT
 # gateway QEMU forwards through (10.0.2.2), or from anywhere when the VM is
-# bridged onto the network (tryomarchy.ssh_from=any). Without the token the
+# bridged onto the network (trysigmaos.ssh_from=any). Without the token the
 # rules are removed again; sshd is never enabled persistently.
 set -euo pipefail
 
-systemctl=${TRY_OMARCHY_SYSTEMCTL:-systemctl}
-ufw=${TRY_OMARCHY_UFW:-ufw}
+systemctl=${TRY_SIGMAOS_SYSTEMCTL:-systemctl}
+ufw=${TRY_SIGMAOS_UFW:-ufw}
 enabled=0 from=10.0.2.2
-read -r -a options <"${TRY_OMARCHY_HOST_CMDLINE:-/run/try-omarchy/cmdline}" || true
+read -r -a options <"${TRY_SIGMAOS_HOST_CMDLINE:-/run/try-sigmaos/cmdline}" || true
 for option in ${options[@]+"${options[@]}"}; do
   case $option in
-    tryomarchy.ssh_access=1) enabled=1 ;;
-    tryomarchy.ssh_from=any) from=any ;;
+    trysigmaos.ssh_access=1) enabled=1 ;;
+    trysigmaos.ssh_from=any) from=any ;;
   esac
 done
 
@@ -24,9 +24,9 @@ if command -v "$ufw" >/dev/null; then
   "$ufw" delete allow in "${any_rule[@]}" >/dev/null 2>&1 || true
   if ((enabled)); then
     if [[ $from == any ]]; then
-      "$ufw" allow in "${any_rule[@]}" comment try-omarchy-ssh >/dev/null
+      "$ufw" allow in "${any_rule[@]}" comment try-sigmaos-ssh >/dev/null
     else
-      "$ufw" allow in "${nat_rule[@]}" comment try-omarchy-ssh >/dev/null
+      "$ufw" allow in "${nat_rule[@]}" comment try-sigmaos-ssh >/dev/null
     fi
   fi
 fi

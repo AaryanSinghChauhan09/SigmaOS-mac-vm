@@ -34,7 +34,7 @@ elif args[:3] == ["api", "-X", "PATCH"]:
 elif args[:2] == ["release", "create"]:
     state["releases"].append({"id": 99, "name": args[args.index("--title") + 1], "tag_name": args[2], "draft": True})
 elif args[:2] == ["release", "view"]:
-    print(f"https://github.com/omacom/try-omarchy/releases/tag/{args[2]}")
+    print(f"https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/tag/{args[2]}")
 save()
 '''
 
@@ -73,24 +73,24 @@ class PublishTests(unittest.TestCase):
 
     def build(self, tag: str, factory_tag: str | None = None) -> None:
         dist = self.root / "dist"
-        app = dist / "release.noindex/Try Omarchy.app/Contents"
+        app = dist / "release.noindex/Try SigmaOS.app/Contents"
         (app / "Resources/guest").mkdir(parents=True, exist_ok=True)
         (app / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleShortVersionString": tag.removeprefix("v"), "TryOmarchyBuildDescribe": tag}))
+            "CFBundleShortVersionString": tag.removeprefix("v"), "TrySigmaOSBuildDescribe": tag}))
         (dist / "factory").mkdir(exist_ok=True)
-        (dist / "factory/omarchy-aarch64-edge.img.zst.001").write_text("image")
-        url = f"https://github.com/omacom/try-omarchy/releases/download/{factory_tag or tag}/omarchy-aarch64-edge.img.zst.001"
+        (dist / "factory/sigmaos-aarch64-edge.img.zst.001").write_text("image")
+        url = f"https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/download/{factory_tag or tag}/sigmaos-aarch64-edge.img.zst.001"
         (app / "Resources/guest/download.json").write_text(json.dumps({"parts": [{"url": url, "bytes": 5}]}))
-        (dist / "TryOmarchy.dmg").write_text("dmg")
+        (dist / "TrySigmaOS.dmg").write_text("dmg")
         (dist / "kit.noindex").mkdir(exist_ok=True)
-        (dist / "kit.noindex/TryOmarchyKit.zip").write_text("kit")
+        (dist / "kit.noindex/TrySigmaOSKit.zip").write_text("kit")
         digest = hashlib.sha256(b"kit").hexdigest()
-        (dist / "kit.noindex/TryOmarchyKit.zip.sha256").write_text(f"{digest}  TryOmarchyKit.zip\n")
+        (dist / "kit.noindex/TrySigmaOSKit.zip.sha256").write_text(f"{digest}  TrySigmaOSKit.zip\n")
         manifest = json.dumps({"format": 1, "version": tag, "runProtocolVersion": 1,
                                "buildDate": "2026-10-23T12:00:00Z"})
-        (dist / "kit.noindex/TryOmarchyKit.bundle/Contents/Resources").mkdir(parents=True, exist_ok=True)
-        (dist / "kit.noindex/TryOmarchyKit.bundle/Contents/Resources/kit.json").write_text(manifest)
-        (dist / "kit.noindex/TryOmarchyKit.json").write_text(manifest)
+        (dist / "kit.noindex/TrySigmaOSKit.bundle/Contents/Resources").mkdir(parents=True, exist_ok=True)
+        (dist / "kit.noindex/TrySigmaOSKit.bundle/Contents/Resources/kit.json").write_text(manifest)
+        (dist / "kit.noindex/TrySigmaOSKit.json").write_text(manifest)
 
     def set_releases(self, releases: list[dict]) -> None:
         self.state.write_text(json.dumps({"releases": releases, "calls": []}))
@@ -108,28 +108,28 @@ class PublishTests(unittest.TestCase):
         return self.git("rev-parse", "v1.2.3^{commit}", cwd=self.origin)
 
     def assets(self, kit: bool = False) -> list[str]:
-        kit_assets = [str(self.root / "dist/kit.noindex/TryOmarchyKit.zip"),
-                      str(self.root / "dist/kit.noindex/TryOmarchyKit.zip.sha256"),
-                      str(self.root / "dist/kit.noindex/TryOmarchyKit.json")]
-        return [str(self.root / "dist/TryOmarchy.dmg"), str(self.root / "dist/TryOmarchy.dmg.sha256"),
+        kit_assets = [str(self.root / "dist/kit.noindex/TrySigmaOSKit.zip"),
+                      str(self.root / "dist/kit.noindex/TrySigmaOSKit.zip.sha256"),
+                      str(self.root / "dist/kit.noindex/TrySigmaOSKit.json")]
+        return [str(self.root / "dist/TrySigmaOS.dmg"), str(self.root / "dist/TrySigmaOS.dmg.sha256"),
                 *(kit_assets if kit else []),
-                str(self.root / "dist/factory/omarchy-aarch64-edge.img.zst.001")]
+                str(self.root / "dist/factory/sigmaos-aarch64-edge.img.zst.001")]
 
     def test_pushes_the_tag_then_creates_a_draft_with_the_assets(self) -> None:
         result = self.publish()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertEqual(self.git("rev-parse", "HEAD"), self.remote_tag())
         create = next(call for call in self.calls() if call[:2] == ["release", "create"])
-        self.assertEqual(["release", "create", "v1.2.3", "--repo", "omacom/try-omarchy", "--draft",
+        self.assertEqual(["release", "create", "v1.2.3", "--repo", "AaryanSinghChauhan09/SigmaOS-mac-vm", "--draft",
                           "--verify-tag", "--title", "v1.2.3", *self.assets()], create)
-        self.assertIn("Draft ready: https://github.com/omacom/try-omarchy/releases/tag/v1.2.3", result.stdout)
+        self.assertIn("Draft ready: https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/tag/v1.2.3", result.stdout)
 
     def test_the_dmg_digest_checks_with_shasum(self) -> None:
         result = self.publish()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertEqual(f"{hashlib.sha256(b'dmg').hexdigest()}  TryOmarchy.dmg\n",
-                         (self.root / "dist/TryOmarchy.dmg.sha256").read_text())
-        check = subprocess.run(["shasum", "-a", "256", "-c", "TryOmarchy.dmg.sha256"], cwd=self.root / "dist",
+        self.assertEqual(f"{hashlib.sha256(b'dmg').hexdigest()}  TrySigmaOS.dmg\n",
+                         (self.root / "dist/TrySigmaOS.dmg.sha256").read_text())
+        check = subprocess.run(["shasum", "-a", "256", "-c", "TrySigmaOS.dmg.sha256"], cwd=self.root / "dist",
                                capture_output=True, text=True)
         self.assertEqual(0, check.returncode, check.stdout + check.stderr)
 
@@ -137,14 +137,14 @@ class PublishTests(unittest.TestCase):
         self.set_releases([{"id": 7, "name": "v1.2.3", "tag_name": "v1.2.3", "draft": True}])
         result = self.publish("--kit")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(["release", "upload", "v1.2.3", "--repo", "omacom/try-omarchy", "--clobber",
+        self.assertIn(["release", "upload", "v1.2.3", "--repo", "AaryanSinghChauhan09/SigmaOS-mac-vm", "--clobber",
                        *self.assets(kit=True)], self.calls())
 
     def test_uploads_to_the_existing_draft_for_the_tag(self) -> None:
         self.set_releases([{"id": 7, "name": "1.2.3 notes", "tag_name": "v1.2.3", "draft": True}])
         result = self.publish()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(["release", "upload", "v1.2.3", "--repo", "omacom/try-omarchy", "--clobber", *self.assets()],
+        self.assertIn(["release", "upload", "v1.2.3", "--repo", "AaryanSinghChauhan09/SigmaOS-mac-vm", "--clobber", *self.assets()],
                       self.calls())
         self.assertFalse(any(call[:2] == ["release", "create"] for call in self.calls()))
 
@@ -153,7 +153,7 @@ class PublishTests(unittest.TestCase):
         result = self.publish()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         calls = self.calls()
-        patch = ["api", "-X", "PATCH", "repos/omacom/try-omarchy/releases/415651654", "-f", "tag_name=v1.2.3"]
+        patch = ["api", "-X", "PATCH", "repos/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/415651654", "-f", "tag_name=v1.2.3"]
         self.assertIn(patch, calls)
         self.assertLess(calls.index(patch), next(i for i, call in enumerate(calls) if call[:2] == ["release", "upload"]))
 
@@ -187,7 +187,7 @@ class PublishTests(unittest.TestCase):
         result = self.publish()
         self.assertIn("does not point at v1.2.3", result.stderr)
         self.build("v1.2.3")
-        (self.root / "dist/factory/omarchy-aarch64-edge.img.zst.001").unlink()
+        (self.root / "dist/factory/sigmaos-aarch64-edge.img.zst.001").unlink()
         self.assertIn("factory release asset is missing", self.publish().stderr)
         shutil.rmtree(self.root / "dist")
         self.assertIn("run make release first", self.publish().stderr)

@@ -125,7 +125,7 @@
 +
 +/*
 + * One virtio-gpu head: its console, listener, surface and window. Immersive
-+ * mode gives every Mac display a head; TRYOMARCHY_DISPLAY_LAYOUT names each
++ * mode gives every Mac display a head; TRYSIGMAOS_DISPLAY_LAYOUT names each
 + * output's place on the guest desktop, in Hyprland's logical pixels, so one
 + * absolute pointer can cover every window. A window has one head.
 + */
@@ -320,17 +320,17 @@
 +        return;
 +    }
 +    if (head->full_screen_tries > 0 && ![NSApp isActive]) {
-+        info_report("Try Omarchy: display %u enters full screen once the app is active",
++        info_report("Try SigmaOS: display %u enters full screen once the app is active",
 +                    index + 1);
 +        return;
 +    }
 +    if (head->full_screen_tries >= COCOA_FULL_SCREEN_TRIES) {
-+        warn_report("Try Omarchy: display %u did not enter full screen", index + 1);
++        warn_report("Try SigmaOS: display %u did not enter full screen", index + 1);
 +        head->full_screen_wanted = false;
 +        return;
 +    }
 +    if (head->full_screen_tries++) {
-+        info_report("Try Omarchy: display %u did not enter full screen; asking again",
++        info_report("Try SigmaOS: display %u did not enter full screen; asking again",
 +                    index + 1);
 +    }
 +    [head->window toggleFullScreen:nil];
@@ -945,7 +945,7 @@
 +    QemuCocoaHead *head = [cocoa_view_of_window(window) head];
 +
 +    head->full_screen_entering = false;
-+    warn_report("Try Omarchy: display %u failed to enter full screen (active %d, level %ld)",
++    warn_report("Try SigmaOS: display %u failed to enter full screen (active %d, level %ld)",
 +                head->index + 1, [NSApp isActive], (long)[window level]);
 +}
 +
@@ -1401,7 +1401,7 @@
 +        return;
 +    }
 +    secondary_heads_enabled = true;
-+    info_report("Try Omarchy: '%s' renders with GL; %u more display(s) join",
++    info_report("Try SigmaOS: '%s' renders with GL; %u more display(s) join",
 +                name, head_count - 1);
 +    dispatch_async(dispatch_get_main_queue(), ^{
 +        for (unsigned i = 1; i < head_count; i++) {
@@ -1423,7 +1423,7 @@
 +        heads[i].logicalSize = NSZeroSize;
 +        qemu_console_set_ui_info(heads[i].dcl.con, &info, false);
 +    }
-+    info_report("Try Omarchy: guest reset; %u display(s) wait for the next desktop",
++    info_report("Try SigmaOS: guest reset; %u display(s) wait for the next desktop",
 +                head_count - 1);
 +}
 +
@@ -1456,13 +1456,13 @@
  
 +/*
 + * The top of the part of a display the guest covers: below the camera strip
-+ * when full screen stays out of it (TRYOMARCHY_NOTCH=0), as the launcher
++ * when full screen stays out of it (TRYSIGMAOS_NOTCH=0), as the launcher
 + * measures it. Read from the environment because the heads are placed before
 + * the display options are.
 + */
 +static CGFloat cocoa_display_top(NSScreen *screen)
 +{
-+    const char *notch = getenv("TRYOMARCHY_NOTCH");
++    const char *notch = getenv("TRYSIGMAOS_NOTCH");
 +    CGFloat inset = notch && !strcmp(notch, "0") ? MAX(0, [screen safeAreaInsets].top) : 0;
 +
 +    return NSMaxY([screen frame]) - inset;
@@ -1492,14 +1492,14 @@
 +}
 +
 +/*
-+ * TRYOMARCHY_DISPLAY_LAYOUT names the launcher's arrangement, the Mac's main
++ * TRYSIGMAOS_DISPLAY_LAYOUT names the launcher's arrangement, the Mac's main
 + * display first: "Virtual-1:0x458,Virtual-2:1512x0". Head N-1 shows output
 + * Virtual-N on the display at that place. Without it, or with one entry,
 + * there is one head, as before.
 + */
 +static void cocoa_place_heads(void)
 +{
-+    const char *layout = getenv("TRYOMARCHY_DISPLAY_LAYOUT");
++    const char *layout = getenv("TRYSIGMAOS_DISPLAY_LAYOUT");
 +    g_auto(GStrv) entries = NULL;
 +    unsigned placed = 0;
 +
@@ -1515,7 +1515,7 @@
 +        if (sscanf(entries[i], "Virtual-%u:%dx%d%n", &output, &x, &y, &end) != 3 ||
 +            end < 0 || entries[i][end] || output != i + 1 ||
 +            x < 0 || y < 0 || x > COCOA_MAX_DESKTOP || y > COCOA_MAX_DESKTOP) {
-+            warn_report("Try Omarchy: ignoring display layout entry '%s'", entries[i]);
++            warn_report("Try SigmaOS: ignoring display layout entry '%s'", entries[i]);
 +            break;
 +        }
 +        heads[i].index = i;
@@ -1549,7 +1549,7 @@
 +    head_count = 1;
 +    for (unsigned i = 1; i < count; i++) {
 +        QemuCocoaHead *head = &heads[i];
-+        QemuConsole *con = qemu_console_lookup_by_device_name("omarchy-gpu", i, NULL);
++        QemuConsole *con = qemu_console_lookup_by_device_name("sigmaos-gpu", i, NULL);
 +        NSScreen *screen = cocoa_screen_at_desktop_position(head->desktop_x, head->desktop_y);
 +        NSRect frame;
 +        NSWindow *window;
@@ -1558,11 +1558,11 @@
 +            con = qemu_console_lookup_by_index(i);
 +        }
 +        if (!con || !qemu_console_is_graphic(con)) {
-+            warn_report("Try Omarchy: no console for display %u; using %u display(s)", i + 1, i);
++            warn_report("Try SigmaOS: no console for display %u; using %u display(s)", i + 1, i);
 +            break;
 +        }
 +        if (!screen) {
-+            warn_report("Try Omarchy: no display at %dx%d for Virtual-%u; using %u display(s)",
++            warn_report("Try SigmaOS: no display at %dx%d for Virtual-%u; using %u display(s)",
 +                        head->desktop_x, head->desktop_y, i + 1, i);
 +            break;
 +        }
@@ -1636,10 +1636,10 @@
                          opts->u.cocoa.full_grab;
 -    immersive_mode_enabled = !opts->u.cocoa.has_immersive ||
 -                             opts->u.cocoa.immersive;
-     notch_panel_enabled = !getenv("TRYOMARCHY_NOTCH") ||
-                           strcmp(getenv("TRYOMARCHY_NOTCH"), "0") != 0;
+     notch_panel_enabled = !getenv("TRYSIGMAOS_NOTCH") ||
+                           strcmp(getenv("TRYSIGMAOS_NOTCH"), "0") != 0;
      if (!notch_panel_enabled) {
-         info_report("Try Omarchy: full screen stays below the camera strip (TRYOMARCHY_NOTCH=0)");
+         info_report("Try SigmaOS: full screen stays below the camera strip (TRYSIGMAOS_NOTCH=0)");
      }
      cocoa_notch_hook_install();
 +    cocoa_add_heads(controller);
@@ -1684,7 +1684,7 @@
 +        [heads[i].view updateUIInfo];
 +    }
 +    if (head_count > 1) {
-+        info_report("Try Omarchy: %u displays", head_count);
++        info_report("Try SigmaOS: %u displays", head_count);
 +        qemu_register_reset(cocoa_guest_reset, NULL);
 +    }
      qemu_register_reset(cocoa_caps_lock_reset, NULL);

@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] audio/sdl: open the playback device off the BQL
 
 What: the SDL backend opens and closes the playback device on helper
@@ -9,9 +9,9 @@ once it is open. Until then the guest's sound waits in the ring, as it did
 behind the blocking open. If SDL has not opened it within 3 s, or the open
 failed, the voice drops the sound at the stream's rate (the guest plays to
 nobody, the VM runs) and logs once:
-  Try Omarchy: sound: the Mac's audio device does not answer (no start within 3 s); the VM goes on without sound
+  Try SigmaOS: sound: the Mac's audio device does not answer (no start within 3 s); the VM goes on without sound
 No other playback open starts while one is stuck. A stuck open that returns
-with a device is used if the guest still plays ("Try Omarchy: sound: the Mac's
+with a device is used if the guest still plays ("Try SigmaOS: sound: the Mac's
 audio device works again"); one that fails after it was stuck is tried
 again 5 s later. Closing (stream stop, route switch) happens on a thread
 after the callback has stopped.
@@ -31,7 +31,7 @@ Applies after qemu-sdl-audio-device-selection.patch and
 qemu-sdl-audio-capture-thread.patch.
 
 Upstream: the blocking open under the BQL is upstream's too, but this builds
-on the try-omarchy route and capture patches; not sent.
+on the try-sigmaos route and capture patches; not sent.
 
 Tested in OmacVM: Tests/audio/wedged-output-start.c blocks AudioQueueStart(), injected
 into a re-signed copy of the runtime, headless 4-vCPU test VM, a 6 s tone
@@ -51,7 +51,7 @@ the stub builds.
 
 Adapted from OmacVM's patch of the same name (MIT,
 https://github.com/gillesgoetsch/OmacVM), with its log lines and
-environment variable renamed for Try Omarchy.
+environment variable renamed for Try SigmaOS.
 
 --- a/audio/sdlaudio.c
 +++ b/audio/sdlaudio.c
@@ -312,7 +312,7 @@ environment variable renamed for Try Omarchy.
 +        /* A late switch to another device leaves the sound where it is. */
 +        if (!sdl->devid && !sdl->silent) {
 +            sdl->silent = true;
-+            error_report("Try Omarchy: sound: the Mac's audio device does not "
++            error_report("Try SigmaOS: sound: the Mac's audio device does not "
 +                         "answer (no start within %d s); the VM goes on "
 +                         "without sound",
 +                         (int)(SDL_OUT_OPEN_TIMEOUT_US / G_USEC_PER_SEC));
@@ -350,7 +350,7 @@ environment variable renamed for Try Omarchy.
 +    sdl->dropping = false;
 +    if (sdl->silent) {
 +        sdl->silent = false;
-+        info_report("Try Omarchy: sound: the Mac's audio device works again");
++        info_report("Try SigmaOS: sound: the Mac's audio device works again");
 +    }
 +    SDL_PauseAudioDevice(devid, 0);
 +    if (old) {

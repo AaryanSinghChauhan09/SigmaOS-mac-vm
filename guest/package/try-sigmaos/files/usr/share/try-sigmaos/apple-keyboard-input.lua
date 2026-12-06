@@ -1,9 +1,9 @@
--- Set kb_model from tryomarchy.keyboard=ansi|iso|jis. Leave layout/variant
+-- Set kb_model from trysigmaos.keyboard=ansi|iso|jis. Leave layout/variant
 -- alone. Japanese JIS direct input also needs the standard backslash option.
 -- Unknown or missing tokens are a no-op (never guess iso).
 
 local function host_keyboard_geometry()
-  local file = io.open("/run/try-omarchy/cmdline", "r")
+  local file = io.open("/run/try-sigmaos/cmdline", "r")
   if not file then
     return nil
   end
@@ -11,7 +11,7 @@ local function host_keyboard_geometry()
   file:close()
 
   for token in cmdline:gmatch("%S+") do
-    local value = token:match("^tryomarchy%.keyboard=(%w+)$")
+    local value = token:match("^trysigmaos%.keyboard=(%w+)$")
     if value == "ansi" or value == "iso" or value == "jis" then
       return value
     end

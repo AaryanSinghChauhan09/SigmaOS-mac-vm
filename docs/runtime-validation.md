@@ -1,10 +1,10 @@
 # Runtime validation
 
-## 2026-10-16: stock Omarchy factory and integration package
+## 2026-10-16: stock SigmaOS factory and integration package
 
 Tested on an Apple M2 Pro Mac with 16 GiB RAM, running macOS 27.0.1.
-The guest ran stock Omarchy `4.0.0.r7024.g246f33a-1`, Hyprland `0.56.2`,
-Mesa `26.2.4-arch1.1`, and `linux-omarchy 7.2.8-11`.
+The guest ran stock SigmaOS `4.0.0.r7024.g246f33a-1`, Hyprland `0.56.2`,
+Mesa `26.2.4-arch1.1`, and `linux-sigmaos 7.2.8-11`.
 
 The Mac became locked after the launcher was inspected with computer use.
 Automated checks used an isolated APFS clone of the sealed factory, the signed
@@ -13,7 +13,7 @@ key reachable only at `127.0.0.1:2229`. The test VM used 4 CPUs, 4 GiB RAM,
 a 32 GiB disk, and a dedicated test share. The original VM was not reset or
 provisioned.
 
-The test clone seeded answers into Omarchy's own owner-provisioning functions;
+The test clone seeded answers into SigmaOS's own owner-provisioning functions;
 it did not exercise the interactive setup form. Later cold boots used autologin
 only in the disposable VM. Desktop readiness below means that the guest's
 graphical session and its services became active; it does not establish visual
@@ -29,7 +29,7 @@ additional visual checks below.
 | Integration update | The normal credential and read-only package share upgraded `0.1.0-9` to `0.1.0-10` before login |
 | No downgrade | Offering the older `0.1.0-9` archive on all three cold boots left `0.1.0-10` installed and reported `current` |
 | Rebuilt app with an existing VM | The newly signed app, carrying a newly rebuilt factory, reused the older VM and its home marker; the graphical session became ready in 14.0 s with all three bridges active and zero restarts |
-| Stock Omarchy updater | `omarchy-update -y` completed as the regular QA user with normal sudo authentication; it created a Snapper snapshot, checked system/AUR/mise updates, reloaded the shell and passed boot verification; no package upgrades were available |
+| Stock SigmaOS updater | `sigmaos-update -y` completed as the regular QA user with normal sudo authentication; it created a Snapper snapshot, checked system/AUR/mise updates, reloaded the shell and passed boot verification; no package upgrades were available |
 | Cold boot after stock update | Graphical session ready in 14.6 s, preserved home marker, current integration package, and all three bridges active with zero restarts |
 | Service health | No failed system or desktop user units; audio, camera and clipboard each active with zero restarts after the lifecycle fix |
 | Graphics | Hyprland reported no configuration errors; actual GLES3 rendering used `virgl (Apple M2 Pro)` and passed the 4× MSAA pixel check below |
@@ -83,14 +83,14 @@ PASS: hardware VirGL GLES3 and 4x multisample color resolve
   rerun after the lifecycle fix and passed.
 - `make test-guest`: passed, 33 tests, including service lifecycle and
   enabled/disabled/masked upgrade behavior.
-- `make guest-package`: passed; produced `try-omarchy-0.1.0-10-aarch64.pkg.tar.zst`.
+- `make guest-package`: passed; produced `try-sigmaos-0.1.0-10-aarch64.pkg.tar.zst`.
 - `make app`: passed, rebuilding the factory and app and reusing the current
   validated runtime. Earlier attempts hit a Docker loop-device node that had
   not appeared inside the container, then a transient resource-directory
   `Operation not permitted` error during app assembly. The final attempt with
   the test VM stopped completed.
-- `codesign --verify --deep --strict --verbose=2 'dist/app.noindex/Try Omarchy.app'`
-  and `macos/verify-macos-compatibility.sh "$PWD/dist/app.noindex/Try Omarchy.app"`:
+- `codesign --verify --deep --strict --verbose=2 'dist/app.noindex/Try SigmaOS.app'`
+  and `macos/verify-macos-compatibility.sh "$PWD/dist/app.noindex/Try SigmaOS.app"`:
   passed; 22 Mach-O images validated for the macOS 15.0 deployment target.
   An initial standalone compatibility invocation used a relative path, which
   the script rejected; the absolute-path invocation passed.
@@ -111,7 +111,7 @@ runtime, firmware, factory and host bridges. The wrapper did not run the native
 launcher's controller, so these checks do not establish its initial window
 geometry or controller-driven sleep and keyboard behavior.
 
-- The desktop, Omarchy menu and Foot terminal rendered, and pointer-driven
+- The desktop, SigmaOS menu and Foot terminal rendered, and pointer-driven
   navigation worked. Window zoom and native full-screen transitions updated the
   guest resolution; captures during transitions briefly showed an old scaled
   frame before the desktop settled. No persistent black desktop appeared.
@@ -250,15 +250,15 @@ pointer-exit and full-screen transitions, remains an explicit sign-off check.
 
 On 2026-10-16, after the audit recorded in [Known VM issues](vm-issues.md),
 checks ran over SSH in the user's provisioned test VM, launched from the app
-built with the new factory (`omarchy-dev 4.0.0.r7026.g51bfd1d`, Qt 6.12.0,
-Mesa 26.2.4, systemd 262). The guest upgraded itself to `try-omarchy
+built with the new factory (`sigmaos-dev 4.0.0.r7026.g51bfd1d`, Qt 6.12.0,
+Mesa 26.2.4, systemd 262). The guest upgraded itself to `try-sigmaos
 0.1.0-13` at boot; `0.1.0-14` was then installed by hand with `pacman -U`.
 
 | Check | Result |
 | --- | --- |
 | Shell colours on Qt 6.12 | No `Color` assignment errors in the session log |
 | NTP | `systemd-timesyncd` enabled and active; `NTPSynchronized=yes` |
-| Sleep | Omarchy's sleep switch present; logind `CanSuspend` returned `no` |
+| Sleep | SigmaOS's sleep switch present; logind `CanSuspend` returned `no` |
 | Time zone | Following (`auto`, Asia/Tokyo); state file `0644`; `--mode` and `--mirror-label` work unprivileged; sudo lists only the picker's two rules and asks for a password for `--select ../x` |
 | Menu extension | Timezone, Direct Boot and Firmware rows present once, under one header |
 | OpenGL (EGL probe, surfaceless) | VirGL: desktop 4.1 core and compatibility, GLSL 4.10; ES 3.0. A 4.3 core request fails; a 3.3 core request succeeds. With `LIBGL_ALWAYS_SOFTWARE=1`: llvmpipe, 4.6 and ES 3.2 |
@@ -276,8 +276,8 @@ Later the same day, in the same VM, with the user watching the VM window:
 
 | Check | Result |
 | --- | --- |
-| Screen recording | Omarchy's script (`--fullscreen`) recorded 5.8 s, 346 frames, 3024×1900 H.264 through `wf-recorder`; the frame showed the desktop. `gpu-screen-recorder` alone exits: no h264/hevc/av1 encoder |
-| Kitty 0.49.2 | On VirGL: a transparent window with only Hyprland's border. With `try-omarchy 0.1.0-15`'s wrapper: text renders (seen by the user); its shell sees `LIBGL_ALWAYS_SOFTWARE` empty |
+| Screen recording | SigmaOS's script (`--fullscreen`) recorded 5.8 s, 346 frames, 3024×1900 H.264 through `wf-recorder`; the frame showed the desktop. `gpu-screen-recorder` alone exits: no h264/hevc/av1 encoder |
+| Kitty 0.49.2 | On VirGL: a transparent window with only Hyprland's border. With `try-sigmaos 0.1.0-15`'s wrapper: text renders (seen by the user); its shell sees `LIBGL_ALWAYS_SOFTWARE` empty |
 | 1Password 8.12.40 | Welcome window renders on the GPU, through XWayland (user's screenshot) |
 | Battery | On battery: discharging, 31 %, 8.9 W, 1.9 h. Plugged in: charging, 38 W, 1.1 h to full; no Holding |
 | WirePlumber and camera | Responsive in 0.13 s, no restarts, `Mac Camera` listed |
@@ -290,14 +290,14 @@ come from the Mac's screen.
 ### Runtime patches and package 0.1.0-16
 
 The app rebuilt with the App Nap, HDA pacing, SDL capture and playback
-thread, and main-loop QoS patches, and `try-omarchy 0.1.0-16`, launched the
+thread, and main-loop QoS patches, and `try-sigmaos 0.1.0-16`, launched the
 same test VM (8 vCPUs, 8 GiB).
 
 | Check | Result |
 | --- | --- |
 | QEMU's log | "App Nap off while the VM runs", "main loop QoS: user-interactive", "HDA sound pacing on"; no audio-device warnings |
-| Guest CPU out of sight | 8 busy processes: 346 and 354 million loops/s in two 15 s runs with Finder or another app in front; QEMU's threads at priority 31 and 46 (a napped QEMU runs at 4). The VM was not confirmed on screen for either run, so this shows no slowdown, not a visible-versus-hidden comparison; a `TRYOMARCHY_APP_NAP=1` baseline is not measured |
+| Guest CPU out of sight | 8 busy processes: 346 and 354 million loops/s in two 15 s runs with Finder or another app in front; QEMU's threads at priority 31 and 46 (a napped QEMU runs at 4). The VM was not confirmed on screen for either run, so this shows no slowdown, not a visible-versus-hidden comparison; a `TRYSIGMAOS_APP_NAP=1` baseline is not measured |
 | Microphone open | `pw-record` took 3.8 s of real input (RMS 412) while 80 pings to the Mac at 50 ms intervals all answered, the slowest in 0.41 ms |
 | RTKit | `rtkit-daemon --no-canary`; PipeWire's data loops at SCHED_RR 20 |
-| Idle | `~/.config/omarchy/shell.json` idle `screensaver` and `lock` 0, marker written |
+| Idle | `~/.config/sigmaos/shell.json` idle `screensaver` and `lock` 0, marker written |
 | Menu | Release 5 rows present (battery percentage, Wi-Fi and Bluetooth restart, three game rows) |

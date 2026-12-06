@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: release the keyboard and mouse from a shortcut
 
-Applies after the Try Omarchy host-shortcuts patch.
+Applies after the Try SigmaOS host-shortcuts patch.
 
 Full grab keeps every key inside the guest while its window is key,
 including Command-Tab. In immersive full screen, with the menu bar and
@@ -145,7 +145,7 @@ index 8486f01..4ab4c91 100644
 +     */
 +    if (keyboard_released && [NSApp isActive] && cocoa_head_window_is_key() &&
 +        (type == kCGEventKeyDown || type == kCGEventKeyUp) &&
-+        !getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")) {
++        !getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")) {
 +        bool pressed;
 +
 +        if (cocoa_release_key_event(
@@ -163,7 +163,7 @@ index 8486f01..4ab4c91 100644
 +    }
 +
      NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
-     if (getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")) {
+     if (getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")) {
          [view isKeyboardCaptured];
 @@ -2716,9 +2794,20 @@ - (bool) handleEventLocked:(NSEvent *)event
                  }
@@ -282,7 +282,7 @@ index 8486f01..4ab4c91 100644
 +                    (isMouseGrabbed || full_grab_enabled) && !keyboard_released;
  
      /* Opt-in diagnostics contain focus state only, never key contents. */
-     if (getenv("TRYOMARCHY_INPUT_TRACE")) {
+     if (getenv("TRYSIGMAOS_INPUT_TRACE")) {
          static pid_t lastForegroundPID = -2;
          static int lastState = -1;
          int state = ([NSApp isActive] ? 1 : 0) | (keyWindow ? 2 : 0) |

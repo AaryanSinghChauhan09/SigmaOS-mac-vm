@@ -10,9 +10,9 @@ The full version is in [CONTRIBUTING.md](CONTRIBUTING.md#principles).
 
 - **A shell, not a distribution.** The guest is stock SigmaOS. We don't modify SigmaOS or its packages.
 - **Do the minimum.** Change only what SigmaOS needs to work well in a VM on a Mac. A fix that real hardware also needs belongs upstream.
-- **Two places.** Everything inside the guest is one package, `sigmaos-mac-vm`. Everything on the Mac is the app and its VM runtime.
+- **Two places.** Everything inside the guest is one package, `try-sigmaos`. Everything on the Mac is the app and its VM runtime.
 - **Shells all the way down.** This is a shell for SigmaOS, and SigmaOS Installer is a shell for it. This repository is the source of the kit the installer embeds and fetches; the installer adds nothing of its own to the VM.
-- **Independent updates.** SigmaOS updates itself. The app updates separately, and brings a newer `sigmaos-mac-vm` package with it. Each version of the app must work with older and newer versions of the package.
+- **Independent updates.** SigmaOS updates itself. The app updates separately, and brings a newer `try-sigmaos` package with it. Each version of the app must work with older and newer versions of the package.
 - **Follow SigmaOS's channel.** We use `edge` today and move to `stable` when SigmaOS releases its Mac image there.
 
 ## Before you start
@@ -35,7 +35,7 @@ When users will notice a change, update the manual. When the design changes, upd
 
 ## Rules
 
-- **Never edit files owned by SigmaOS or other packages.** Extend SigmaOS through the `sigmaos-mac-vm` package, using the mechanisms SigmaOS and systemd provide.
+- **Never edit files owned by SigmaOS or other packages.** Extend SigmaOS through the `try-sigmaos` package, using the mechanisms SigmaOS and systemd provide.
 - **Package upgrades must work offline.** Everything the package needs must already be in the image.
 - **Treat the guest as untrusted.** Validate everything the Mac side receives from it.
 - **Version every package change,** so existing VMs pick it up.

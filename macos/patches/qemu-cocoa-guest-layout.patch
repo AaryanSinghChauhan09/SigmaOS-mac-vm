@@ -14,7 +14,7 @@
  }
  
 +/*
-+ * The guest's own layout, as dev.tryomarchy.display reports it: each output's
++ * The guest's own layout, as dev.trysigmaos.display reports it: each output's
 + * place and logical size on the desktop the absolute pointer covers. Once a
 + * display's scale differs from its Mac display's, that desktop no longer
 + * matches the Mac's arrangement, so the pointer follows the guest's layout
@@ -141,7 +141,7 @@
 +
 +    if (!count) {
 +        if (!guest_layout_warned) {
-+            warn_report("Try Omarchy: ignoring a display layout report from the guest");
++            warn_report("Try SigmaOS: ignoring a display layout report from the guest");
 +            guest_layout_warned = true;
 +        }
 +        return;
@@ -208,12 +208,12 @@
 +}
 +
 +/*
-+ * The launcher's socket for dev.tryomarchy.display (TRYOMARCHY_DISPLAY_SOCKET),
++ * The launcher's socket for dev.trysigmaos.display (TRYSIGMAOS_DISPLAY_SOCKET),
 + * served by this QEMU's own chardev. Reconnects a second after it closes.
 + */
 +static void cocoa_guest_layout_connect(void)
 +{
-+    const char *path = getenv("TRYOMARCHY_DISPLAY_SOCKET");
++    const char *path = getenv("TRYSIGMAOS_DISPLAY_SOCKET");
 +    struct sockaddr_un address = { .sun_family = AF_UNIX };
 +    int fd;
 +

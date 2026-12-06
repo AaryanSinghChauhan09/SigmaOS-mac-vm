@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 """Mirror the Mac's battery into the guest power_supply device.
 
-The host sends one JSON object per line on the dev.tryomarchy.battery
+The host sends one JSON object per line on the dev.trysigmaos.battery
 virtserialport:
 
     {"type": "state", "present": true, "percentage": 57,
      "state": "discharging", "acConnected": false,
      "timeToEmptySeconds": 8100, "timeToFullSeconds": null}
 
-Each accepted snapshot is written as one line to the try-omarchy-battery
+Each accepted snapshot is written as one line to the try-sigmaos-battery
 kernel module, which republishes it as BAT0/ADP0. This agent sends exactly
 one refresh request on start, opting into charge limits, physical readings and current,
 because a guest opening the port
@@ -23,8 +23,8 @@ import sys
 from typing import Any
 
 
-PORT = Path("/dev/virtio-ports/dev.tryomarchy.battery")
-STATE_FILE = Path("/sys/devices/platform/try-omarchy-battery/state")
+PORT = Path("/dev/virtio-ports/dev.trysigmaos.battery")
+STATE_FILE = Path("/sys/devices/platform/try-sigmaos-battery/state")
 STATES = ("charging", "discharging", "full", "not-charging", "unknown")
 MAX_LINE_BYTES = 4096
 REFRESH_LINE = b'{"type":"refresh","chargeLimit":true,"batteryDetails":true,"batteryCurrent":true}\n'
@@ -44,7 +44,7 @@ READING_FIELDS = DETAIL_FIELDS | CURRENT_FIELDS
 
 
 def log(message: str) -> None:
-    print(f"omarchy-native-battery-bridge: {message}", file=sys.stderr, flush=True)
+    print(f"sigmaos-native-battery-bridge: {message}", file=sys.stderr, flush=True)
 
 
 def decode_message(line: bytes) -> dict[str, Any]:
@@ -112,7 +112,7 @@ def format_state_line(message: dict[str, Any]) -> bytes:
 # The line for a dead host bridge. The Mac's battery is unknown from then on,
 # so the guest shows none rather than the last snapshot: kept as status
 # unknown beside the last AC state, UPower's display device turns unknown
-# without AC into Discharging, and a stale low level raised Omarchy's
+# without AC into Discharging, and a stale low level raised SigmaOS's
 # low-battery warning while the Mac charged. A launcher bridge that never
 # comes back would keep that claim for the rest of the session.
 DISCONNECTED_LINE = b"present=0 ac=1\n"
@@ -124,7 +124,7 @@ def write_state(line: bytes) -> None:
 
 def run() -> int:
     if not STATE_FILE.exists():
-        log("try-omarchy-battery module is not loaded; nothing to feed")
+        log("try-sigmaos-battery module is not loaded; nothing to feed")
         return 1
     try:
         with PORT.open("r+b", buffering=0) as port:

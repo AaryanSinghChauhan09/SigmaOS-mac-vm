@@ -1,6 +1,6 @@
 # Docs
 
-How Try Omarchy works, for contributors. User guides are in the [manual](../manual/README.md).
+How Try SigmaOS works, for contributors. User guides are in the [manual](../manual/README.md).
 
 ## How it works
 
@@ -27,6 +27,6 @@ How Try Omarchy works, for contributors. User guides are in the [manual](../manu
 - [Performance](performance.md)
 - [Runtime validation](runtime-validation.md)
 - [Releasing](releasing.md)
-- [Shell plan](shell-plan.md): the design record behind the move to stock Omarchy
-- [One app plan](one-app.md): Omarchy Installer as the one app, with Install and Try modes, on the kit this repository builds
+- [Shell plan](shell-plan.md): the design record behind the move to stock SigmaOS
+- [One app plan](one-app.md): SigmaOS Installer as the one app, with Install and Try modes, on the kit this repository builds
 - [The VM kit and run mode](vm-kit.md): how another app embeds and runs the VM

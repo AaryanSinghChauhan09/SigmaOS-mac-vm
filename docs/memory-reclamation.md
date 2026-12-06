@@ -55,5 +55,5 @@ three cycles with reporting enabled; the same runtime with reporting disabled
 returned 0.0, 0.0, and 0.2 MiB. These measurements validate that host and
 workload; they are not a promise of a fixed reclaim ratio for desktop
 workloads. That test has not been ported to the UEFI factory yet. The current
-guest's `linux-omarchy` kernel enables balloon page reporting, but reclamation
+guest's `linux-sigmaos` kernel enables balloon page reporting, but reclamation
 has not been measured with it. EL2 remains unverified.

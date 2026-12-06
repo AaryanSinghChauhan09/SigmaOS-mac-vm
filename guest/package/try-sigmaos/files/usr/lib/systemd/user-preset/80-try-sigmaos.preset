@@ -1,5 +1,5 @@
-enable omarchy-native-audio-bridge.service
-enable omarchy-native-camera-bridge.service
-enable omarchy-native-clipboard-bridge.service
-enable omarchy-native-mac-share-link.service
-enable try-omarchy-session.service
+enable sigmaos-native-audio-bridge.service
+enable sigmaos-native-camera-bridge.service
+enable sigmaos-native-clipboard-bridge.service
+enable sigmaos-native-mac-share-link.service
+enable try-sigmaos-session.service

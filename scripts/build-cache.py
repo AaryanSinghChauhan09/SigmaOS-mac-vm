@@ -21,7 +21,7 @@ from app_version import build_version
 
 SCHEMA_VERSION = 2
 # dist/guest: the factory files (guest/factory) plus packages/ (guest/package).
-GUEST_FACTORY_DISK = "omarchy-aarch64-edge.img.zst"
+GUEST_FACTORY_DISK = "sigmaos-aarch64-edge.img.zst"
 GUEST_FILES = {"factory.json", "packages.txt", "unavailable.txt", "SHA256SUMS", GUEST_FACTORY_DISK}
 GUEST_CHECKSUMMED = GUEST_FILES - {"SHA256SUMS"}
 
@@ -93,8 +93,8 @@ def regular_files(
 # rebuilds only the package. The factory also installs the package's dependencies; those enter
 # its fingerprint through package_dependencies().
 GUEST_PACKAGE_FACTORY_INPUTS = (
-    "try-omarchy/files/etc/limine-entry-tool.d",
-    "try-omarchy/files/etc/mkinitcpio.conf.d",
+    "try-sigmaos/files/etc/limine-entry-tool.d",
+    "try-sigmaos/files/etc/mkinitcpio.conf.d",
 )
 
 
@@ -110,7 +110,7 @@ def guest_package_files(root: Path) -> list[Path]:
 def package_dependencies(root: Path) -> str:
     """The guest package's depends and optdepends arrays, as written."""
     try:
-        recipe = (root / "guest/package/try-omarchy/PKGBUILD").read_text()
+        recipe = (root / "guest/package/try-sigmaos/PKGBUILD").read_text()
     except OSError:
         return "<missing>"
     arrays = re.findall(r"^((?:opt)?depends)=\((.*?)\)", recipe, re.M | re.S)
@@ -234,7 +234,7 @@ def context(component: str, root: Path | None = None) -> dict[str, str]:
         },
         "app": {
             "DEVELOPER_DIR",
-            "OMARCHY_CODESIGN_IDENTITY",
+            "SIGMAOS_CODESIGN_IDENTITY",
             "SDKROOT",
             "SWIFTFLAGS",
         },
@@ -251,7 +251,7 @@ def normalized_command(root: Path, command: list[str]) -> list[str]:
 
 def fingerprint(root: Path, component: str, command: list[str]) -> str:
     digest = hashlib.sha256()
-    digest.update(f"try-omarchy-build-cache-v{SCHEMA_VERSION}\0{component}\0".encode())
+    digest.update(f"try-sigmaos-build-cache-v{SCHEMA_VERSION}\0{component}\0".encode())
     digest.update(
         json.dumps(normalized_command(root, command), separators=(",", ":")).encode()
     )
@@ -307,8 +307,8 @@ def guest_package(directory: Path) -> Path:
     if not packages.is_dir() or packages.is_symlink():
         raise CacheError("guest package directory is missing or unsafe")
     names = direct_file_set(packages)
-    if len(names) != 1 or not re.fullmatch(r"try-omarchy-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst", next(iter(names))):
-        raise CacheError("guest package directory must hold exactly one try-omarchy package")
+    if len(names) != 1 or not re.fullmatch(r"try-sigmaos-[0-9][A-Za-z0-9._+-]*-(aarch64|any)\.pkg\.tar\.zst", next(iter(names))):
+        raise CacheError("guest package directory must hold exactly one try-sigmaos package")
     package = packages / next(iter(names))
     if package.is_symlink():
         raise CacheError("guest package is unsafe")
@@ -445,11 +445,11 @@ def validate_runtime(root: Path, previous: dict[str, Any] | None) -> dict[str, A
 
 
 def validate_app(root: Path, previous: dict[str, Any] | None) -> dict[str, Any]:
-    app = root / "dist/app.noindex/Try Omarchy.app"
+    app = root / "dist/app.noindex/Try SigmaOS.app"
     required = [
-        app / "Contents/MacOS/omarchy-vm-helper",
-        app / "Contents/Resources/TryOmarchy.icns",
-        app / "Contents/Resources/runtime/bin/Try Omarchy",
+        app / "Contents/MacOS/sigmaos-vm-helper",
+        app / "Contents/Resources/TrySigmaOS.icns",
+        app / "Contents/Resources/runtime/bin/Try SigmaOS",
         app / "Contents/Resources/guest/factory.json",
         app / f"Contents/Resources/guest/{GUEST_FACTORY_DISK}",
         app / "Contents/Resources/firmware/edk2-aarch64-code.fd",
@@ -545,7 +545,7 @@ def write_state(path: Path, state: dict[str, Any]) -> None:
 
 
 def force_requested(argument: bool) -> bool:
-    value = os.environ.get("OMARCHY_FORCE_BUILD", "0").lower()
+    value = os.environ.get("SIGMAOS_FORCE_BUILD", "0").lower()
     if value not in {"0", "1", "false", "true", "no", "yes"}:
         raise CacheError("FORCE must be 0 or 1")
     return argument or value in {"1", "true", "yes"}

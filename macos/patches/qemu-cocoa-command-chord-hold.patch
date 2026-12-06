@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: hold guest Super for the whole Command chord
 
-Applies after the other Try Omarchy Cocoa patches.
+Applies after the other Try SigmaOS Cocoa patches.
 
 With full-grab, the HID event tap consumes Command's flagsChanged before
 AppKit records it. The next key can then arrive without
@@ -15,7 +15,7 @@ Command's own flagsChanged does, using the key's device bit, or the
 generic Command flag for posted events that carry no device bits. A
 release always reaches the guest, and raiseAllKeys clears the state on
 focus loss. A Command-up lost while captured leaves Super held until the
-next Command event or focus change. See omacom/try-omarchy#181.
+next Command event or focus change. See AaryanSinghChauhan09/SigmaOS-mac-vm#181.
 
 diff --git a/ui/cocoa.m b/ui/cocoa.m
 --- a/ui/cocoa.m

@@ -29,7 +29,7 @@ runtime and measured each on an M4 Max:
   QoS instead of competing with the vCPU threads and the Mac's own work. With
   a busy guest on a busy Mac, OmacVM measured audio-timer delays of 10–19 ms
   825 times in 150 s at the default QoS and once at user-interactive.
-  `TRYOMARCHY_MAIN_LOOP_QOS=default` keeps the default.
+  `TRYSIGMAOS_MAIN_LOOP_QOS=default` keeps the default.
 - `qemu-hda-no-catch-up.patch`: after a stalled main loop (shader compiles
   take 50–80 ms), the HDA output timer no longer takes the whole stall from
   the guest at once; the debt beyond a small burst is forgiven and QEMU's ring
@@ -43,10 +43,10 @@ runtime and measured each on an M4 Max:
   permission, a slow or wedged USB device) ran under QEMU's global lock on a
   vCPU thread, and the whole VM stopped, for minutes in OmacVM's reports.
   The guest now gets silence until the device opens, or plays to nobody if it
-  never does; QEMU's log says "Try Omarchy: sound: the Mac's audio device
+  never does; QEMU's log says "Try SigmaOS: sound: the Mac's audio device
   does not answer" and "... works again".
 
-In the guest, the `try-omarchy` package starts RTKit with `--no-canary`.
+In the guest, the `try-sigmaos` package starts RTKit with `--no-canary`.
 RTKit's watchdog takes any 10 s in which the VM did not run while its clock
 went on, which is what pausing the VM for Mac sleep looks like, for a runaway
 real-time thread and demotes PipeWire's real-time threads for the rest of the

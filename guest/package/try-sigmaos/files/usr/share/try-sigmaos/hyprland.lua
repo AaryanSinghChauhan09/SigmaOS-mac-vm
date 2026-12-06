@@ -1,10 +1,10 @@
--- Try Omarchy's Hyprland additions for the Mac VM. Loaded from the user's
--- Omarchy toggles directory (~/.local/state/omarchy/toggles/hypr), which
--- Omarchy reads after the user's own configuration on every reload, so no
--- Omarchy or user file is edited. The try-omarchy package owns this file.
+-- Try SigmaOS's Hyprland additions for the Mac VM. Loaded from the user's
+-- SigmaOS toggles directory (~/.local/state/sigmaos/toggles/hypr), which
+-- SigmaOS reads after the user's own configuration on every reload, so no
+-- SigmaOS or user file is edited. The try-sigmaos package owns this file.
 
 local function host_option(expected)
-  local file = io.open("/run/try-omarchy/cmdline", "r")
+  local file = io.open("/run/try-sigmaos/cmdline", "r")
   if not file then
     return false
   end
@@ -18,25 +18,25 @@ local function host_option(expected)
   return false
 end
 
-if host_option("omarchy.qemu_virgl=1") then
+if host_option("sigmaos.qemu_virgl=1") then
   -- QEMU's Cocoa display draws the Mac cursor outside the guest scanout for
   -- immediate motion, so the guest cursor stays hidden. The window's backing
   -- size and refresh rate arrive through Virtio GPU EDID; the sync helper
   -- applies them at start and again after every configuration reload.
   hl.config({ cursor = { invisible = true } })
-  o.exec_on_start("/usr/bin/omarchy-native-display-sync")
+  o.exec_on_start("/usr/bin/sigmaos-native-display-sync")
   hl.on("config.reloaded", function()
-    -- Omarchy hides the pointer while a session starts and then restores the
+    -- SigmaOS hides the pointer while a session starts and then restores the
     -- cursor settings it captured (default/hypr/startup-cursor.lua), which
     -- can predate this file. Keep the guest cursor hidden in that capture,
     -- and once more after its 15-second reveal fallback.
-    if type(omarchy_startup_cursor) == "table" and type(omarchy_startup_cursor.config) == "table" then
-      omarchy_startup_cursor.config.invisible = true
+    if type(sigmaos_startup_cursor) == "table" and type(sigmaos_startup_cursor.config) == "table" then
+      sigmaos_startup_cursor.config.invisible = true
     end
     hl.timer(function()
       hl.config({ cursor = { invisible = true } })
     end, { timeout = 16000, type = "oneshot" })
-    hl.exec_cmd("/usr/bin/omarchy-native-display-sync --once")
+    hl.exec_cmd("/usr/bin/sigmaos-native-display-sync --once")
   end)
   -- The Mac places its pointer on each output from the guest's own layout.
   -- A move fires monitor.layout_changed and a new scale config.props_refreshed;
@@ -45,12 +45,12 @@ if host_option("omarchy.qemu_virgl=1") then
   -- is read again a second after the last event of a burst.
   local layout_events = 0
   local function report_display_layout()
-    hl.exec_cmd("/usr/lib/try-omarchy/display-report")
+    hl.exec_cmd("/usr/lib/try-sigmaos/display-report")
     layout_events = layout_events + 1
     local event = layout_events
     hl.timer(function()
       if event == layout_events then
-        hl.exec_cmd("/usr/lib/try-omarchy/display-report")
+        hl.exec_cmd("/usr/lib/try-sigmaos/display-report")
       end
     end, { timeout = 1000, type = "oneshot" })
   end
@@ -58,7 +58,7 @@ if host_option("omarchy.qemu_virgl=1") then
                            "monitor.layout_changed", "config.props_refreshed" }) do
     hl.on(event, report_display_layout)
   end
-  -- Omarchy's screensaver shows the cursor again as it exits, right before
+  -- SigmaOS's screensaver shows the cursor again as it exits, right before
   -- its window closes. Hide it whenever a window goes away; it is already
   -- hidden, so for any other window this changes nothing. When the window is
   -- closed first, the screensaver's own reveal comes after this, so hide it
@@ -71,5 +71,5 @@ if host_option("omarchy.qemu_virgl=1") then
   end)
 end
 
-pcall(dofile, "/usr/share/try-omarchy/pinch-input.lua")
-pcall(dofile, "/usr/share/try-omarchy/apple-keyboard-input.lua")
+pcall(dofile, "/usr/share/try-sigmaos/pinch-input.lua")
+pcall(dofile, "/usr/share/try-sigmaos/apple-keyboard-input.lua")

@@ -1,7 +1,7 @@
 # Host battery
 
-Try Omarchy mirrors the Mac's battery into the guest as a real
-`/sys/class/power_supply` device: `BAT0` and `ADP0`. Omarchy Quattro's bar is
+Try SigmaOS mirrors the Mac's battery into the guest as a real
+`/sys/class/power_supply` device: `BAT0` and `ADP0`. SigmaOS Quattro's bar is
 Quickshell, and Quickshell's `UPower` bindings read that sysfs tree, so the bar
 shows the Mac's battery charge and charging state with no configuration. The
 host time estimates reach sysfs; see "Time estimates" below for the bar. The
@@ -16,7 +16,7 @@ nothing.
 
 ## Protocol
 
-A dedicated virtio-serial port, `dev.tryomarchy.battery` (`nr=7`), carries
+A dedicated virtio-serial port, `dev.trysigmaos.battery` (`nr=7`), carries
 newline-delimited JSON. There is one message type — a complete snapshot every
 time, never a delta — so a restarted or late-joining agent is never
 half-informed:
@@ -35,7 +35,7 @@ half-informed:
 estimate. A Mac with no internal battery sends `"present":false` with
 `"acConnected":true`.
 
-`macos/Sources/OmarchyVMHelper/NativeBatteryBridge.swift` builds these
+`macos/Sources/SigmaOSVMHelper/NativeBatteryBridge.swift` builds these
 snapshots from `IOPSCopyPowerSourcesInfo` and `IOPSGetPowerSourceDescription`,
 and observes `kIOPSNotifyAnyPowerSource` on its state dispatch queue. This
 includes charging-only changes while percentage and time estimates stay the
@@ -44,7 +44,7 @@ convenience notification covers percentage, time, and source changes only.
 Unchanged snapshots are coalesced; a complete snapshot is also sent every
 30 seconds as a safety net against a missed notification. A guest opening the
 virtio port is not observable on the host's socket chardev, so
-`omarchy-native-battery-bridge`, the guest agent, sends one request line on
+`sigmaos-native-battery-bridge`, the guest agent, sends one request line on
 start, `{"type":"refresh","chargeLimit":true,"batteryDetails":true,"batteryCurrent":true}`,
 and the host answers with a fresh snapshot. The host ignores any other guest
 input. Updates follow the readings macOS publishes; plugging into AC does not
@@ -52,9 +52,9 @@ mean charging when macOS holds the battery at a limit or pauses charging.
 
 ## Sysfs contract
 
-The DKMS module `try-omarchy-battery` (`guest/package/try-omarchy/battery/`)
+The DKMS module `try-sigmaos-battery` (`guest/package/try-sigmaos/battery/`)
 exposes one writable attribute,
-`/sys/devices/platform/try-omarchy-battery/state`, mode 0600 root-only. The
+`/sys/devices/platform/try-sigmaos-battery/state`, mode 0600 root-only. The
 guest agent writes it as one whole snapshot per write:
 
 ```text
@@ -94,7 +94,7 @@ limits and publishes known values as the read-only standard
 `BAT0/charge_control_end_threshold` property. The actual battery percentage
 always remains independent of this limit.
 
-Omarchy's existing `omarchy-battery-status` command reads this property, and
+SigmaOS's existing `sigmaos-battery-status` command reads this property, and
 the native power panel shows its **Charge limit** row while charging is held.
 This change does not alter the upstream bar layout or make that conditional
 row visible while charging or discharging. On disconnect, the guest clears
@@ -124,7 +124,7 @@ percentages and are never used as physical capacities.
 Module 1.2.0 publishes these as the standard read-only `charge_now`,
 `charge_full`, `charge_full_design`, `voltage_now`, and `cycle_count` properties.
 UPower converts charge to energy using the reported voltage, supplying
-`energy-full` to Omarchy's **Size** row; **Cycles** reads sysfs directly.
+`energy-full` to SigmaOS's **Size** row; **Cycles** reads sysfs directly.
 Because the Mac does not supply a design voltage here, the watt-hour value is
 an estimate using present voltage and can vary as voltage changes. The mAh
 readings remain the host's physical capacities; the charge limit and current
@@ -147,7 +147,7 @@ reading is unavailable. A valid zero remains zero; unavailable readings are
 `null` on the wire and `-1` in the module state. Older host snapshots and bridge
 disconnects clear the reading.
 
-The panel's `omarchy-battery-status` command uses `current_now` with
+The panel's `sigmaos-battery-status` command uses `current_now` with
 `voltage_now` to calculate live power, refreshing every five seconds while open. This reports power entering or leaving the battery, not the charger's
 rated wattage or the Mac's total power consumption. It updates when macOS
 publishes a changed reading, including when percentage and charging state have
@@ -155,9 +155,9 @@ not changed. UPower also consumes these readings, but deliberately suppresses
 its own power estimate for ten seconds after an AC transition, then restores it
 on its next refresh. The panel's sysfs power reading avoids that delay.
 
-The earlier pinned guest patched Omarchy's battery model so it trusted the
+The earlier pinned guest patched SigmaOS's battery model so it trusted the
 reported charging state instead of inferring a charge-limit hold from zero
-watts or a long time estimate. The current guest runs Omarchy's own shell
+watts or a long time estimate. The current guest runs SigmaOS's own shell
 unpatched, so that patch is not carried over; whether the stock model shows
 **Holding** in those cases has not been checked yet.
 
@@ -176,13 +176,13 @@ plugging and unplugging the Mac while the bar and power panel are visible.
 
 Linux power profiles cannot control the Mac's CPU or energy policy through
 QEMU/HVF; change energy modes in macOS System Settings. The earlier pinned
-guest replaced Omarchy's profile controls with a single **Managed by macOS**
+guest replaced SigmaOS's profile controls with a single **Managed by macOS**
 entry. That presentation is not carried over to the current guest, which shows
-Omarchy's stock power-profile controls.
+SigmaOS's stock power-profile controls.
 
 ## Critical battery policy
 
-`/etc/UPower/UPower.conf.d/90-try-omarchy.conf` sets two keys:
+`/etc/UPower/UPower.conf.d/90-try-sigmaos.conf` sets two keys:
 
 ```ini
 [UPower]
@@ -199,7 +199,7 @@ that the configured policy had been overridden. With both keys set, the VM
 never automatically suspends or powers off because of a critical battery.
 The Mac's own power handling is the authority.
 
-Omarchy's battery service checks every 30 seconds and on AC/battery transitions.
+SigmaOS's battery service checks every 30 seconds and on AC/battery transitions.
 While unplugged and discharging, it sends **Time to recharge!** at 10% or below
 with critical notification urgency, bypassing Do Not Disturb. It warns once
 per low-battery episode and rearms when charging resumes or the level rises
@@ -210,12 +210,12 @@ is a `.sample` file and is disabled until the user enables it.
 
 ## Packaging
 
-The `try-omarchy` package ships the module source in
-`/usr/src/try-omarchy-battery-1.3.0/`, the bridge
-(`/usr/bin/omarchy-native-battery-bridge`) and its unit, the udev and
+The `try-sigmaos` package ships the module source in
+`/usr/src/try-sigmaos-battery-1.3.0/`, the bridge
+(`/usr/bin/sigmaos-native-battery-bridge`) and its unit, the udev and
 module-load rules, and the UPower drop-in. The package depends on `dkms` and
-`linux-omarchy-headers`, so pacman's DKMS hook builds the module when the
-package is installed and again whenever `omarchy update` brings a new kernel.
+`linux-sigmaos-headers`, so pacman's DKMS hook builds the module when the
+package is installed and again whenever `sigmaos update` brings a new kernel.
 
 ## Failure modes
 
@@ -228,4 +228,4 @@ All are non-fatal to the VM, matching the camera bridge's posture:
 | Module absent (DKMS build failed or pending a reboot after a kernel update) | The unit's `ConditionPathExists` on the sysfs attribute fails; the agent does not start |
 | Malformed JSON line or state line | Rejected; previous state retained |
 | Host sleep and wake | Fresh snapshot on the next notification or the 30-second tick |
-| Critically low Mac battery | Omarchy warns; the VM does not suspend or power off |
+| Critically low Mac battery | SigmaOS warns; the VM does not suspend or power off |

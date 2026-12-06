@@ -3,27 +3,27 @@
 The principles behind these choices are in
 [CONTRIBUTING.md](../CONTRIBUTING.md#principles).
 
-Try Omarchy packages four pieces into one macOS app:
+Try SigmaOS packages four pieces into one macOS app:
 
 1. A small Swift/AppKit launcher for the macOS side.
 2. A patched QEMU runtime and the edk2 UEFI firmware that create and run the
    virtual machine.
-3. A factory disk: a stock generic-`aarch64` Omarchy install from Omarchy's
+3. A factory disk: a stock generic-`aarch64` SigmaOS install from SigmaOS's
    own package repositories.
-4. The `try-omarchy` guest package, which carries every Mac integration.
+4. The `try-sigmaos` guest package, which carries every Mac integration.
 
 ```text
-Try Omarchy.app
+Try SigmaOS.app
 └── Swift/AppKit launcher
     └── QEMU + Apple Hypervisor Framework + edk2 UEFI firmware
-        └── Limine → the guest's own linux-omarchy UKI
-            └── stock aarch64 Omarchy + try-omarchy package
-                └── Omarchy desktop
+        └── Limine → the guest's own linux-sigmaos UKI
+            └── stock aarch64 SigmaOS + try-sigmaos package
+                └── SigmaOS desktop
 ```
 
-The guest is an ordinary Omarchy system. It updates itself with
-`omarchy update`, including its kernel, and can switch channels with
-`omarchy-channel-set`. Try Omarchy changes no file Omarchy owns.
+The guest is an ordinary SigmaOS system. It updates itself with
+`sigmaos update`, including its kernel, and can switch channels with
+`sigmaos-channel-set`. Try SigmaOS changes no file SigmaOS owns.
 
 ## What happens when the app opens
 
@@ -32,7 +32,7 @@ macOS Accessibility, Microphone, and Camera permission state, handles confirmed 
 resets, startup, shutdown, and host audio devices. It prepares a writable copy
 of the factory disk and starts QEMU. QEMU's Cocoa input layer uses the shared
 Accessibility grant to capture system-wide Command chords and deliver Command
-as guest Super. Swift does not replace QEMU or run the Omarchy desktop itself.
+as guest Super. Swift does not replace QEMU or run the SigmaOS desktop itself.
 
 The launcher runs the VM through a session that the helper's headless run mode
 shares: the image download, the launch script, QMP readiness, Mac sleep and the
@@ -41,7 +41,7 @@ exit. Another app embeds the same core as a kit and starts the run mode (see
 
 The launcher's settings are versioned files, not app preferences: the VM's
 settings in its storage folder, and the choice of folder under
-`~/Library/Application Support/Try Omarchy`. The full app and the run mode read
+`~/Library/Application Support/Try SigmaOS`. The full app and the run mode read
 the same files, whichever app identity runs the kit.
 
 QEMU presents the hardware that Linux expects: CPUs, memory, storage, networking,
@@ -58,7 +58,7 @@ the constraints.
 
 QEMU starts the edk2 firmware from a read-only pflash, with a 64 MiB
 variable store per VM. The firmware loads Limine from the disk's ESP through
-the removable-media path, and Limine boots the guest's own `linux-omarchy`
+the removable-media path, and Limine boots the guest's own `linux-sigmaos`
 unified kernel image. The kernel and its command line belong to the guest:
 `pacman` updates the kernel, Limine's hooks rebuild the image, and Snapper
 snapshots appear in Limine's menu for rollback. Graphics travel from Linux through virtio-gpu and VirGL to the
@@ -68,16 +68,16 @@ multisample patch preserves real samples and mutable texture allocation,
 allowing default browser ES 3 contexts without browser-specific overrides.
 Native Apple drivers select integer vertex attributes automatically, and alpha
 and BGRA texture paths avoid duplicate channel conversions. The kernel's text
-console, where Omarchy's first-boot setup runs, reaches the host as 2D uploads
+console, where SigmaOS's first-boot setup runs, reaches the host as 2D uploads
 in VirGL's context 0. Apple GL shows one context's texture writes to another
 only after a flush, so VirGL flushes context 0 after each upload. The guest runs
-Omarchy's own aarch64 Hyprland package unpatched.
+SigmaOS's own aarch64 Hyprland package unpatched.
 Storage, networking, audio, and input use their matching
 QEMU virtual devices and host backends.
 The edk2 firmware has no virtio keyboard driver, so the VM also has a USB keyboard on an xHCI controller for the firmware and Limine's menu. QEMU sends keys to the USB keyboard until Linux starts its virtio keyboard driver, and to the virtio keyboard after that. Each reset hands the keys back to the USB keyboard.
 
 The guest starts at EL1 with QEMU's GICv3 by default. Nested virtualization
-is opt-in (`OMARCHY_QEMU_GPU_NESTED_VIRT=1`) because the UEFI firmware also
+is opt-in (`SIGMAOS_QEMU_GPU_NESTED_VIRT=1`) because the UEFI firmware also
 runs at EL2, where its virtual-timer interrupt never arrives under HVF, so
 Limine hangs in its first timer wait. When opted in on macOS 26 or newer, the
 launcher first asks the bundled QEMU to create a tiny disposable HVF machine
@@ -96,42 +96,42 @@ Precise two-finger scrolling drives the same touchpad, so the guest sees finger 
 ## Host settings and the guest package
 
 The launcher never writes the guest's kernel command line. It passes its
-per-boot settings as the systemd credential `tryomarchy.host` over SMBIOS
-type 11: one line of tokens such as `tryomarchy.keyboard=jis`,
-`tryomarchy.locale=ja_JP.UTF-8`, `tryomarchy.timezone=Asia/Tokyo`,
-`tryomarchy.ssh_access=1`, `omarchy.shared_folder_name=<base64url>` and the
-VirGL flags. In the guest, `try-omarchy-host-config.service` publishes that
-line at `/run/try-omarchy/cmdline`, which the package's units and scripts
+per-boot settings as the systemd credential `trysigmaos.host` over SMBIOS
+type 11: one line of tokens such as `trysigmaos.keyboard=jis`,
+`trysigmaos.locale=ja_JP.UTF-8`, `trysigmaos.timezone=Asia/Tokyo`,
+`trysigmaos.ssh_access=1`, `sigmaos.shared_folder_name=<base64url>` and the
+VirGL flags. In the guest, `try-sigmaos-host-config.service` publishes that
+line at `/run/try-sigmaos/cmdline`, which the package's units and scripts
 read. systemd imports credentials natively and they have no length limit.
 
-Everything Try Omarchy adds to the guest is the `try-omarchy` pacman package
+Everything Try SigmaOS adds to the guest is the `try-sigmaos` pacman package
 ([guest/package](../guest/package/README.md)). It installs under `/usr`,
 uses systemd presets, drop-ins and udev rules, and adds one loader to the
-user's Omarchy toggles directory for its Hyprland profile. It edits no file
+user's SigmaOS toggles directory for its Hyprland profile. It edits no file
 another package owns.
 
 The app also bundles the current package. On every boot it names the archive
-in the `tryomarchy.package` credential and shares it on a read-only 9p share.
-Before login, `try-omarchy-package-install.service` installs it with
+in the `trysigmaos.package` credential and shares it on a read-only 9p share.
+Before login, `try-sigmaos-package-install.service` installs it with
 `pacman -U` only when it is newer than the installed package (`vercmp`). A
 guest that already has the same or a newer package keeps it. See
 [integration updates](integration-updates.md).
 
-The guest reports its versions back on `dev.tryomarchy.guest`: JSON lines
-with the Omarchy and package versions, the channel, the running and installed
+The guest reports its versions back on `dev.trysigmaos.guest`: JSON lines
+with the SigmaOS and package versions, the channel, the running and installed
 kernel, and the last package installation result. The bridge keeps the last
-report in `shell/guest-status.json`, and the start menu's **Omarchy** row
+report in `shell/guest-status.json`, and the start menu's **SigmaOS** row
 shows it. The report is advisory. Either side ignores fields and ports it
 does not know, so the app and the guest can be updated in either order.
 
 Mac keyboard geometry (ANSI / ISO / JIS) is detected once per launch, given
-to Cocoa, and passed as `tryomarchy.keyboard`. The package's Hyprland profile
+to Cocoa, and passed as `trysigmaos.keyboard`. The package's Hyprland profile
 sets the matching `kb_model=applealu_*`. See [Mac keyboard](mac-keyboard.md).
 
-Omarchy's first-boot setup form offers **Same as macOS** first and preselects
+SigmaOS's first-boot setup form offers **Same as macOS** first and preselects
 it; it follows the Mac, and a separate root-only virtio port publishes live
 zone changes. Choosing a named zone stops following, and **Same as macOS** in
-Omarchy's timezone menu turns it back on. Internet clock synchronization
+SigmaOS's timezone menu turns it back on. Internet clock synchronization
 remains independent. See [Mac time zone and guest clock](host-timezone.md).
 
 The macOS helper opens an authenticated connection to QEMU's private,
@@ -145,42 +145,42 @@ preserves in-memory guest state across lid close while leaving safety stops
 untouched.
 
 One small host-integration channel sits beside those devices. A virtio-serial
-port (`dev.tryomarchy.clipboard`) carries newline-delimited JSON between a
+port (`dev.trysigmaos.clipboard`) carries newline-delimited JSON between a
 Swift bridge on the Mac, which watches the `NSPasteboard` change count, and a
-Python agent in the Omarchy session, which uses wl-clipboard's data-control
+Python agent in the SigmaOS session, which uses wl-clipboard's data-control
 protocol. Text and PNG payloads flow both ways; each side remembers the
 fingerprint of what it last wrote so the immediate echo is dropped. The marker
 is cleared as soon as the other side moves on to new content, and expires after
 a couple of seconds regardless, so a genuine repeat of the same content still flows.
 
-A separate virtio-serial port (`dev.tryomarchy.camera`) carries fixed-size
+A separate virtio-serial port (`dev.trysigmaos.camera`) carries fixed-size
 1280×720 NV12 frames from an AVFoundation bridge in the signed Mac helper. The
 guest feeds those frames into an exclusive-capabilities `v4l2loopback` device,
 `/dev/video42`, labeled **Mac Camera**. The guest subscribes to the loopback
 driver's client-usage events and requests capture only while a Linux application
 is reading the camera. Camera permission, capture failure, or device removal is
 non-fatal to the VM; the launcher can restart the optional bridge without
-restarting Omarchy.
+restarting SigmaOS.
 
-A further virtio-serial port (`dev.tryomarchy.battery`) mirrors the Mac's
+A further virtio-serial port (`dev.trysigmaos.battery`) mirrors the Mac's
 battery into the guest. A Swift bridge watches IOKit power sources and sends
 complete JSON snapshots — percentage, charge state, AC presence, time
 estimates, charge limit, physical capacities, voltage, current, and cycle count —
 on every change and every 30 seconds. A root guest agent writes
 each snapshot as one line into a small DKMS `power_supply` module. DKMS builds
-it against `linux-omarchy-headers` and rebuilds it for every kernel update. The
+it against `linux-sigmaos-headers` and rebuilds it for every kernel update. The
 module presents `BAT0` and `ADP0` under `/sys/class/power_supply`, so UPower
-and the Omarchy bar treat the VM as the laptop it runs on. The guest can only request
+and the SigmaOS bar treat the VM as the laptop it runs on. The guest can only request
 a refresh; nothing it sends can change Mac power state. A UPower drop-in keeps
 the guest from acting on a critical battery — warnings appear, the Mac decides.
 On a Mac with no internal battery the guest sees only mains power and the bar
 shows nothing. See [host battery](host-battery.md) for the protocol and the
 sysfs contract.
 
-A display port (`dev.tryomarchy.display`) carries the guest's display layout to QEMU itself: each Hyprland output's position and logical size, one JSON line per change. QEMU's Cocoa display places the pointer from it and validates every report. See [multiple displays](multi-display.md).
+A display port (`dev.trysigmaos.display`) carries the guest's display layout to QEMU itself: each Hyprland output's position and logical size, one JSON line per change. QEMU's Cocoa display places the pointer from it and validates every report. See [multiple displays](multi-display.md).
 
 A root-only authentication port
-(`dev.tryomarchy.authentication`) lets the guest's `sudo` PAM policy request a
+(`dev.trysigmaos.authentication`) lets the guest's `sudo` PAM policy request a
 fixed-purpose macOS Touch ID prompt. Enrollment creates a non-exportable P-256
 signing key in the Mac's Secure Enclave for a root-private random guest ID and
 pins its public key inside that guest. The host stores the Secure Enclave's
@@ -204,7 +204,7 @@ The QEMU window must be frontmost, the QEMU process identity must still match,
 and the host owns both enrollment and sudo prompt text. When enabled, the PAM
 module is `sufficient`: a denial, missing enrollment, unavailable bridge,
 invalid signature, non-interactive request, or timeout falls through to
-Omarchy's normal password authentication. This integration does not authenticate
+SigmaOS's normal password authentication. This integration does not authenticate
 login or screen-unlock flows, cannot bind approval to the exact sudo command
 because PAM does not expose it, and is not a general guest-to-host approval
 service.
@@ -213,11 +213,11 @@ When a folder is chosen on the start menu, QEMU exports it over virtio-9p with
 `security_model=none`, so every host file operation runs as the Mac user and
 the Mac keeps real modes and ownership. A small QEMU patch adds
 `guest_owner_uid`/`guest_owner_gid` fsdev options that report the Mac user's
-files as the first Omarchy account (uid/gid 1000), which makes the guest
+files as the first SigmaOS account (uid/gid 1000), which makes the guest
 kernel's permission checks agree with what the host will actually allow. The
 guest mounts the tag at `/mnt/mac` before the display manager starts, and a
 user unit links `~/<folder name>` to it at login; the name travels in the
-host credential as `omarchy.shared_folder_name=<base64url>`.
+host credential as `sigmaos.shared_folder_name=<base64url>`.
 
 The personal share uses `cache=readahead`, which omits 9p writeback caching.
 See [shared-folder safety](shared-folder-safety.md).
@@ -231,9 +231,9 @@ separate host-port namespaces, matching QEMU's socket behavior.
 **Add SSH** inserts an ordinary `tcp:2222:22` mapping into that same setting;
 there is no second SSH forwarding store or QEMU argument path. After the shell
 parser accepts the complete mapping list, any TCP rule targeting guest port 22
-also adds the fixed `tryomarchy.ssh_access=1` host setting. UDP port 22 and
-other guest ports do not. `try-omarchy-ssh-access.service` starts the vendor
-`sshd.service` for that boot and allows port 22 through Omarchy's ufw
+also adds the fixed `trysigmaos.ssh_access=1` host setting. UDP port 22 and
+other guest ports do not. `try-sigmaos-ssh-access.service` starts the vendor
+`sshd.service` for that boot and allows port 22 through SigmaOS's ufw
 firewall from the NAT gateway (`10.0.2.2`), or from anywhere in bridged mode.
 On boots without the setting it removes that rule. `sshd` is never enabled
 persistently.
@@ -246,21 +246,21 @@ and users can still attempt authentication.
 
 ## The factory disk
 
-The factory is built by this project from Omarchy's own repositories; it is
-not an image published by Basecamp. `make guest` builds the `try-omarchy`
+The factory is built by this project from SigmaOS's own repositories; it is
+not an image published by Basecamp. `make guest` builds the `try-sigmaos`
 package, then installs the system in a privileged ARM64 Docker container the
-way Omarchy's ISO installs a full disk: a GPT disk with a 2 GiB vfat ESP and
-a btrfs root (`@`, `@home`, `@log`, `@pkg`), `pacstrap` of `linux-omarchy`
-and the `omarchy-pkg-defaults aarch64` set, Limine, the image-target manifest
-with `platform=aarch64`, and `omarchy-apply-system --defer-provisioning
+way SigmaOS's ISO installs a full disk: a GPT disk with a 2 GiB vfat ESP and
+a btrfs root (`@`, `@home`, `@log`, `@pkg`), `pacstrap` of `linux-sigmaos`
+and the `sigmaos-pkg-defaults aarch64` set, Limine, the image-target manifest
+with `platform=aarch64`, and `sigmaos-apply-system --defer-provisioning
 --first-install`. Owner provisioning, hardware setup and the pacman keyring
 are deferred to the VM's first boot, so the image holds no user, machine ID,
 SSH host key or keyring. See [guest/factory](../guest/factory/README.md).
-The image's boot entry carries the build's machine ID, and Omarchy's first-boot setup adds one for the VM's own ID; the guest package then removes the build's entry, which Limine would otherwise keep booting first ([the factory's boot entry](../guest/package/README.md#the-factorys-boot-entry)).
+The image's boot entry carries the build's machine ID, and SigmaOS's first-boot setup adds one for the VM's own ID; the guest package then removes the build's entry, which Limine would otherwise keep booting first ([the factory's boot entry](../guest/package/README.md#the-factorys-boot-entry)).
 
-On ARM, Omarchy publishes only to the `edge` channel for now, and there it
-installs `omarchy-dev` from the `quattro` branch, where the aarch64 platform
-support lives. `factory.json` records the `[omarchy]` database digest the
+On ARM, SigmaOS publishes only to the `edge` channel for now, and there it
+installs `sigmaos-dev` from the `quattro` branch, where the aarch64 platform
+support lives. `factory.json` records the `[sigmaos]` database digest the
 build resolved against, and `packages.txt` records every installed version.
 
 ## What this project changes
@@ -272,22 +272,22 @@ build resolved against, and `packages.txt` records every installed version.
   virtualization uses QEMU's upstream Apple HVF implementation unchanged.
 - The edk2 firmware is extracted unchanged from the same pinned QEMU source
   archive (`macos/stage-uefi-firmware.sh`).
-- Omarchy, its Hyprland stack and its kernel are stock packages. The guest
-  adds the `try-omarchy` package and nothing else.
+- SigmaOS, its Hyprland stack and its kernel are stock packages. The guest
+  adds the `try-sigmaos` package and nothing else.
 - New guests seed their locale once from the Mac's primary preferred language.
   The launcher maps English (and unsupported languages) to `en_US.UTF-8`,
   Traditional Chinese to `zh_TW.UTF-8`, Simplified Chinese to `zh_CN.UTF-8`,
-  Korean to `ko_KR.UTF-8`, and Japanese to `ja_JP.UTF-8`. While Omarchy's
-  owner provisioning is pending, `try-omarchy-locale` generates that locale
+  Korean to `ko_KR.UTF-8`, and Japanese to `ja_JP.UTF-8`. While SigmaOS's
+  owner provisioning is pending, `try-sigmaos-locale` generates that locale
   and writes `LANG`. Later boots leave the guest's language alone, even if the
-  Mac's language changes. Omarchy's setup chooses the input method; on a JIS
+  Mac's language changes. SigmaOS's setup chooses the input method; on a JIS
   Mac the package maps 英数/かな to input-method off/on. See
   [Japanese input](japanese-input.md).
 
 ## VM storage
 
 Normal launches keep one VM under
-`~/Library/Application Support/Try Omarchy/VM/v1` (or a chosen folder):
+`~/Library/Application Support/Try SigmaOS/VM/v1` (or a chosen folder):
 
 | Path | Contents |
 | --- | --- |
@@ -310,7 +310,7 @@ one `shell-factory/<sha256>.img.zst.download` file with HTTP range requests
 that start where the file ends, checks each part's SHA-256 digest (including
 parts already on disk when a download resumes), checks the whole image's
 digest, and renames the file into place. It passes the result to the launcher
-as `OMARCHY_QEMU_GPU_FACTORY_IMAGE`. Lost connections and server errors are
+as `SIGMAOS_QEMU_GPU_FACTORY_IMAGE`. Lost connections and server errors are
 retried with backoff; a download stops before the volume has less than 1 GB
 free. App instances share the download through a lock on `shell-factory/`.
 
@@ -326,20 +326,20 @@ The factory disk applies only when no VM exists, such as after the VM is
 deleted, or in ephemeral mode. An app update never replaces an existing VM's disk; the
 guest updates itself. Disks from earlier direct-boot versions of the app
 (`disks/`, `boot/`) are left untouched and are not launched; the old root is
-attached read-only so `try-omarchy-import-previous` in the guest can copy the
+attached read-only so `try-sigmaos-import-previous` in the guest can copy the
 user's files.
 
 Resources set the virtual disk capacity, 64 GiB by default. The launcher
 grows the disk file sparsely and never shrinks it;
-`try-omarchy-grow-root.service` grows the root partition and btrfs to fill
+`try-sigmaos-grow-root.service` grows the root partition and btrfs to fill
 the disk at boot. APFS allocates blocks as guest writes arrive, so the
 capacity does not reserve host space.
 
 The workspace does not have to live in Application Support. The start menu can
 put it in any folder the user picks, including one on an external drive, and the
-launcher receives that choice as `OMARCHY_QEMU_GPU_STATE_ROOT`. The chosen
+launcher receives that choice as `SIGMAOS_QEMU_GPU_STATE_ROOT`. The chosen
 folder is used as-is: it is never restructured with a folder created inside
-it, so it must already be empty (or already be a workspace Omarchy has used)
+it, so it must already be empty (or already be a workspace SigmaOS has used)
 — a populated folder or a drive's top level is refused with an explanation
 instead. The volume must be APFS: the launcher clones the factory disk with
 `cp -c`, grows the VM disk sparsely, and serializes launches with a `lockf`
@@ -370,7 +370,7 @@ Back can restore it. Failures never fall back to permanent removal.
 
 ## Build layout
 
-- `guest/` builds the `try-omarchy` package and the unprovisioned factory disk
+- `guest/` builds the `try-sigmaos` package and the unprovisioned factory disk
   in a privileged ARM64 Docker container.
 - `macos/` builds the Swift launcher, a patched QEMU runtime, and stages the
   edk2 firmware. The runtime is isolated, relocated, and signed before it
@@ -388,31 +388,31 @@ firmware, and the app's code signature and required QEMU features. Host
 settings reach the guest only as the two credentials; a stray environment
 value cannot add QEMU options or export an unsafe folder.
 
-App releases and guest updates are separate channels. Omarchy's own updater
+App releases and guest updates are separate channels. SigmaOS's own updater
 moves the guest, kernel included, on the channel the user picks. The app can
-only offer its bundled `try-omarchy` package, which the guest installs when it
+only offer its bundled `try-sigmaos` package, which the guest installs when it
 is newer. Guest reports are advisory and cannot select host paths or run host
 code. Deleting the VM is the way to start again from the current factory.
 
-The factory build resolves against live repositories. The Omarchy repository
+The factory build resolves against live repositories. The SigmaOS repository
 key in `guest/keys/` is reviewed and imported without a keyserver lookup;
 package signatures remain required.
 
 ### Guest display synchronization
 
 QEMU publishes the Cocoa window's current backing-pixel dimensions through
-Virtio GPU EDID. The guest's `omarchy-native-display-sync` helper applies those
+Virtio GPU EDID. The guest's `sigmaos-native-display-sync` helper applies those
 live timings at startup and on DRM hotplug events. The package's Hyprland
 profile also invokes the helper with `--once` after `config.reloaded`: a configuration
 reload can restore a cached preferred mode without emitting a hotplug event,
 leaving the rendered desktop and absolute pointer coordinates out of sync.
 
-Both paths reread the scale and position Omarchy's monitor panel saved for each output, so a reload or a resize keeps the person's choice. Older Omarchy's numeric `omarchy_monitor_scale` in `~/.config/hypr/monitors.lua` (under `$XDG_CONFIG_HOME` when set) counts the same way. Without either, the live EDID's pixel density sets the scale. If a resized display cannot represent the requested zoom exactly, the helper selects the nearest supported scale with integral logical dimensions. The helper writes one rule per output, placed from the arrangement the launcher sends as `tryomarchy.display_layout`; an output the person configured in `monitors.lua` is left to them. See [multiple displays](multi-display.md).
+Both paths reread the scale and position SigmaOS's monitor panel saved for each output, so a reload or a resize keeps the person's choice. Older SigmaOS's numeric `sigmaos_monitor_scale` in `~/.config/hypr/monitors.lua` (under `$XDG_CONFIG_HOME` when set) counts the same way. Without either, the live EDID's pixel density sets the scale. If a resized display cannot represent the requested zoom exactly, the helper selects the nearest supported scale with integral logical dimensions. The helper writes one rule per output, placed from the arrangement the launcher sends as `trysigmaos.display_layout`; an output the person configured in `monitors.lua` is left to them. See [multiple displays](multi-display.md).
 
 A resizable window keeps its size, and the guest follows it. The window never goes below the guest's smallest mode, 800x600 pixels. The guest image fills the window on both axes, so the pointer and the guest's cursor map each axis on its own, and stay aligned while the guest's mode catches up with the window.
 
 On a MacBook with a camera notch, full screen covers the whole panel, the
 strip beside the housing included, and the guest describes the housing to
-Omarchy's bar through Omarchy's own `display-cutouts.json`, so the bar sits
+SigmaOS's bar through SigmaOS's own `display-cutouts.json`, so the bar sits
 beside the camera and windows start below it. See
 [camera notch](camera-notch.md).

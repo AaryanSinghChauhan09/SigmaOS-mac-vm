@@ -7,48 +7,48 @@ Status: proposed on 2026-10-22. It replaces the installer trial plan of the same
 [Omarchy Installer](https://github.com/omacom/omarchy-mac-installer) becomes the one app for Omarchy on a Mac. It has two modes, **Install** and **Try**. Install puts Omarchy on the Mac's own hardware. Try runs it in a virtual machine, in a window beside macOS.
 
 - The first page offers both, side by side: **Install on this Mac** and **Try it in a VM**.
-- On a Mac it cannot install on, and on a Mac with Omarchy already installed, Install stays on the page, unavailable, with the reason under it. Whatever the installer can still do for that Mac stays in its menu.
-- Once a VM exists, the one app opens straight into Try and starts Omarchy, and **Install on this Mac** becomes **Migrate to Native**.
+- On a Mac it cannot install on, and on a Mac with SigmaOS already installed, Install stays on the page, unavailable, with the reason under it. Whatever the installer can still do for that Mac stays in its menu.
+- Once a VM exists, the one app opens straight into Try and starts SigmaOS, and **Install on this Mac** becomes **Migrate to Native**.
 
-Shells all the way down: Try is a shell for Omarchy, and the installer is a shell for Try. This repository is the source of Try: the kit, the client that starts it, and the `try-omarchy` guest package. The installer embeds one kit and fetches newer ones, so Try updates without an installer release. Try Omarchy as its own download ends once the one app ships with the kit's settings ([retiring the full app](#retiring-the-full-app)).
+Shells all the way down: Try is a shell for SigmaOS, and the installer is a shell for Try. This repository is the source of Try: the kit, the client that starts it, and the `try-sigmaos` guest package. The installer embeds one kit and fetches newer ones, so Try updates without an installer release. Try SigmaOS as its own download ends once the one app ships with the kit's settings ([retiring the full app](#retiring-the-full-app)).
 
 | | Install | Try |
 | --- | --- | --- |
-| For | Omarchy on the Mac's own hardware | Omarchy beside macOS, for an hour or for good |
+| For | SigmaOS on the Mac's own hardware | SigmaOS beside macOS, for an hour or for good |
 | Macs | The models the catalog enables, on macOS 15 or newer | Any Apple Silicon Mac on macOS 15 or newer |
 | Runs through | The pinned Asahi engine and the privileged helper | The kit's run mode |
 | Permissions | None | Accessibility, Microphone and Camera, all optional |
-| Settings | The size of Omarchy's partition | The kit's own, opened from inside Omarchy |
+| Settings | The size of SigmaOS's partition | The kit's own, opened from inside SigmaOS |
 
 ## First launch
 
 1. The one app inspects the Mac, as the installer does today.
 2. The first page is the landing page: this Mac in a line, a few short lines, then two buttons of the same width side by side, **Install on this Mac** on the left and **Try it in a VM** on the right. The lines say why Install is unavailable, what Try has and the space for it, or with nothing to say, name both choices.
 3. Install continues into the plan the installer shows today. While the Mac is checked, Install is unavailable and says so.
-4. On a Mac Omarchy cannot be installed on, Install stays unavailable, and the lines give the reason, with **Details** and **Check again**. A Mac that fails only the disk check can still try Omarchy, because the VM needs free space, not a partition.
-5. On a Mac with Omarchy already installed natively, Install is unavailable, with a line saying Omarchy is installed. **Remove Omarchy…** stays in the Installation menu, as today.
+4. On a Mac SigmaOS cannot be installed on, Install stays unavailable, and the lines give the reason, with **Details** and **Check again**. A Mac that fails only the disk check can still try SigmaOS, because the VM needs free space, not a partition.
+5. On a Mac with SigmaOS already installed natively, Install is unavailable, with a line saying SigmaOS is installed. **Remove SigmaOS…** stays in the Installation menu, as today.
 6. **Try it in a VM** is always available. It opens the Try page, whose **Back** returns to the landing page.
 
 The Try page is the trial's Try screen as built: Accessibility, so Command works as Super, the microphone and the camera, all optional, the space the VM needs and the space free, and **Download and start**. The free space in the header and on the Try page is one reading, so the same disk shows the same number on both.
 
 ## Try
 
-Starting downloads the image once, unpacks it, and boots Omarchy in its own window, as the trial does today. Once Omarchy's window is up, the installer's window closes and the app leaves the Dock, as the launcher does, so Omarchy's window is the one Dock tile. The window comes back when Omarchy shuts down or fails, and opening the app again brings it back while Omarchy runs. It then shows Omarchy's state, **Shut Down** and, on a supported Mac, **Migrate to Native** ([install from Try](#install-from-try)). It also lists any permission still not granted, with **Allow**; a grant takes effect at the next start.
+Starting downloads the image once, unpacks it, and boots SigmaOS in its own window, as the trial does today. Once SigmaOS's window is up, the installer's window closes and the app leaves the Dock, as the launcher does, so SigmaOS's window is the one Dock tile. The window comes back when SigmaOS shuts down or fails, and opening the app again brings it back while SigmaOS runs. It then shows SigmaOS's state, **Shut Down** and, on a supported Mac, **Migrate to Native** ([install from Try](#install-from-try)). It also lists any permission still not granted, with **Allow**; a grant takes effect at the next start.
 
 A VM in the default folder is the remembered choice. The one app always boots the default folder ([finding the VM](vm-kit.md#finding-the-vm)). Every later launch:
 
 - opens on the Try page, with **Allow** and **Launch**, and starts nothing until the person presses Launch;
 - leads back to the landing page, with **Migrate to Native** and **Try it in a VM**, through **Back**;
 - still inspects the Mac in the background, so Migrate to Native knows whether this Mac is supported;
-- offers **Migrate to Native…** in the Installation menu, beside **Remove Omarchy…**.
+- offers **Migrate to Native…** in the Installation menu, beside **Remove SigmaOS…**.
 
-**Delete Virtual Machine…** in the same menu removes the VM in the default folder, after a confirmation that names the space it frees, and returns the one app to the landing page. A VM moved in Try Omarchy is Try Omarchy's to move or delete.
+**Delete Virtual Machine…** in the same menu removes the VM in the default folder, after a confirmation that names the space it frees, and returns the one app to the landing page. A VM moved in Try SigmaOS is Try SigmaOS's to move or delete.
 
-Shut Down, quitting the app and closing the Omarchy window shut Omarchy down over QMP, wait up to a minute, and then stop QEMU, as today. The app shows **Shutting down** until the VM has exited and quits only then.
+Shut Down, quitting the app and closing the SigmaOS window shut SigmaOS down over QMP, wait up to a minute, and then stop QEMU, as today. The app shows **Shutting down** until the VM has exited and quits only then.
 
 ### Settings
 
-The one app has no settings page of its own. Settings live in the kit: the launcher window Try Omarchy has today, with its sharing, network, virtual machine and storage sections. The run mode serves the settings bridge, so Omarchy's Setup menu keeps its settings row, Try Omarchy Settings, and choosing it opens the kit's launcher window beside the Omarchy window, named after the one app. Changes apply at the next start, as in Try Omarchy.
+The one app has no settings page of its own. Settings live in the kit: the launcher window Try SigmaOS has today, with its sharing, network, virtual machine and storage sections. The run mode serves the settings bridge, so SigmaOS's Setup menu keeps its settings row, Try SigmaOS Settings, and choosing it opens the kit's launcher window beside the SigmaOS window, named after the one app. Changes apply at the next start, as in Try SigmaOS.
 
 The run mode reads the same stored settings the launcher writes, so memory and CPUs, networking, port forwarding, the shared folder and USB devices all take effect in Try without the one app knowing them. The run-mode configuration keeps only what the app knows: the product name, the default folder and the optional bridges.
 
@@ -58,15 +58,15 @@ The settings move out of the app's preferences domain into a file in the VM's fo
 
 Once a VM exists, **Install on this Mac** reads **Migrate to Native**, on the landing page, on the running page and in the Installation menu. It is available when Install would be, and unavailable for the same reasons. On an unsupported Mac the menu item opens the reason instead, with **Check again**.
 
-Moving the VM's home folder into the native install is planned, not built: Omarchy will export it from inside the VM, and the installer will restore it on the native install. Until then, Migrate to Native says that moving the files is coming, with **Install Without Migrating** and **Cancel**, the default button. Install Without Migrating shuts Omarchy down if it runs and continues into the plan.
+Moving the VM's home folder into the native install is planned, not built: SigmaOS will export it from inside the VM, and the installer will restore it on the native install. Until then, Migrate to Native says that moving the files is coming, with **Install Without Migrating** and **Cancel**, the default button. Install Without Migrating shuts SigmaOS down if it runs and continues into the plan.
 
 The plan review counts the space the VM's folder actually uses against free space, as the trial does today. The native install leaves the VM in place. Whether the review offers to delete it first stays an [open question](#open-questions).
 
 ## One VM
 
-The one app and Try Omarchy open the same VM, in the default folder under `Application Support/Try Omarchy`, with the same settings. The one app always boots that folder. A VM moved in Try Omarchy to another folder or drive is not what the one app boots: Try then starts a new VM in the default folder. Until the person updates Try Omarchy 1.2, the one app reads 1.2's settings at every start ([settings](vm-kit.md#settings)). The lock on the default folder stops both from running it at once; the run mode reports `vm-already-open`, the one app says that Omarchy is open in Try Omarchy, and Try Omarchy says that it is open in another app, such as Omarchy Installer. Either app can boot a VM the other made, and the `try-omarchy` package only upgrades ([integration updates](integration-updates.md)), so an older kit never downgrades the guest.
+The one app and Try SigmaOS open the same VM, in the default folder under `Application Support/Try SigmaOS`, with the same settings. The one app always boots that folder. A VM moved in Try SigmaOS to another folder or drive is not what the one app boots: Try then starts a new VM in the default folder. Until the person updates Try SigmaOS 1.2, the one app reads 1.2's settings at every start ([settings](vm-kit.md#settings)). The lock on the default folder stops both from running it at once; the run mode reports `vm-already-open`, the one app says that SigmaOS is open in Try SigmaOS, and Try SigmaOS says that it is open in another app, such as SigmaOS Installer. Either app can boot a VM the other made, and the `try-sigmaos` package only upgrades ([integration updates](integration-updates.md)), so an older kit never downgrades the guest.
 
-The trial's **Open in Try Omarchy** handoff goes away: the one app always runs the VM itself.
+The trial's **Open in Try SigmaOS** handoff goes away: the one app always runs the VM itself.
 
 ## One identity
 
@@ -82,7 +82,7 @@ The kit has no permissions of its own, so the flattening above is for tidiness: 
 
 The installer embeds the kit it was built with, so Try works offline and on first launch. It also fetches newer kits from this repository's releases, so a fix to the VM reaches people without an installer release.
 
-- A release here publishes `TryOmarchyKit.zip`, its digest, and the image parts (`make publish KIT=1`). The kit's version is the release's.
+- A release here publishes `TrySigmaOSKit.zip`, its digest, and the image parts (`make publish KIT=1`). The kit's version is the release's.
 - The installer checks for a newer kit when Try starts, no more than once a day, and downloads it to its own Application Support folder, following its rules for cellular and Low Data Mode connections. The next start of Try uses it. A download that fails leaves the current kit in use.
 - Before using a fetched kit the installer verifies its digest and its signature, and that its version is newer than the kit it has. It never runs a kit older than the embedded one, so a downgrade never reaches the guest.
 - A kit is signed by one team as a whole. The hardened runtime refuses libraries signed by another team, so the installer re-signs all of the embedded kit, as it does today, and a fetched kit is used as signed.
@@ -93,11 +93,11 @@ The kit's image parts and manifest stay on this repository's releases, which are
 
 ## Retiring the full app
 
-Once the one app ships with the kit's settings window, Try Omarchy's download ends. This repository then:
+Once the one app ships with the kit's settings window, Try SigmaOS's download ends. This repository then:
 
 - publishes the kit, the client and the image parts with each release, and no DMG;
 - keeps `make app` and `make e2e` as the way to develop and test Try on a Mac;
-- keeps the `Try Omarchy` folder under Application Support, so existing VMs and settings stay where they are;
+- keeps the `Try SigmaOS` folder under Application Support, so existing VMs and settings stay where they are;
 - moves what the manual says about Try to the one app's documentation, and keeps here what is about the VM itself.
 
 The one app's own updates are the installer's matter, outside this plan.
@@ -121,9 +121,9 @@ Next, in this repository:
 Next, in the installer:
 
 1. Done: the landing page, with **Install on this Mac** and **Try it in a VM** side by side on every Mac, and **Migrate to Native** once a VM exists.
-2. Done: the remembered choice: a VM in the default folder opens Try and starts Omarchy, with the inspection in the background.
+2. Done: the remembered choice: a VM in the default folder opens Try and starts SigmaOS, with the inspection in the background.
 3. Done: **Install on this Mac…** and **Delete Virtual Machine…** in the Installation menu, and the Allow rows on the running page.
-4. Done: the **Open in Try Omarchy** handoff is gone, and `vm-already-open` names Try Omarchy.
+4. Done: the **Open in Try SigmaOS** handoff is gone, and `vm-already-open` names Try SigmaOS.
 5. Done: the kit built into the installer's bundle under its identity.
 6. Done: fetching, verifying and switching to newer kits.
 7. Done: registering the kit's networking daemon as the installer, offered on the `bridged-network-unavailable` notice ([what the embedding app does](vm-kit.md#what-the-embedding-app-does)).
@@ -131,15 +131,15 @@ Next, in the installer:
 
 ## Testing
 
-- This repository: `make test` keeps the client's contract tests against the run mode and starts the run mode as a real process, CI builds and checks the kit, and `make e2e` boots the app's VM through the run mode. The settings window in the run mode is checked by hand from Omarchy's Setup menu.
+- This repository: `make test` keeps the client's contract tests against the run mode and starts the run mode as a real process, CI builds and checks the kit, and `make e2e` boots the app's VM through the run mode. The settings window in the run mode is checked by hand from SigmaOS's Setup menu.
 - The installer: `TrialSessionTests` cover the landing page in every state of the inspection, Install's reasons, Try and Back, Migrate to Native and its notice, the remembered choice, the menu items and the two free-space numbers. The assembly test checks the kit's signature under the installer's identity. Kit fetching gets tests for the digest, signature and version checks against fixtures.
-- By hand on a Mac: the landing page on a supported Mac, an unsupported one and one with Omarchy installed; a second launch with a VM; Migrate to Native and its notice from the landing page, the running page and the menu; the settings window from the Setup menu and a setting that applies at the next start; a fetched kit taking over at the next start; Delete Virtual Machine; and the lock error with Try Omarchy running.
+- By hand on a Mac: the landing page on a supported Mac, an unsupported one and one with SigmaOS installed; a second launch with a VM; Migrate to Native and its notice from the landing page, the running page and the menu; the settings window from the Setup menu and a setting that applies at the next start; a fetched kit taking over at the next start; Delete Virtual Machine; and the lock error with Try SigmaOS running.
 
 Neither repository's CI can boot the VM.
 
 ## Open questions
 
-- Whether the one app keeps the name Omarchy Installer. It reads fine for both modes. The alternative is Omarchy, with the installer's identity kept.
+- Whether the one app keeps the name SigmaOS Installer. It reads fine for both modes. The alternative is SigmaOS, with the installer's identity kept.
 - Whether the plan review offers to delete the VM before a native install, since the install leaves 9 GB or more in Application Support that the person may not use again.
-- Whether a Touch ID enrollment made in Try Omarchy works in the one app. Both read keys from the same folder, and Secure Enclave keys are bound to the Mac, so it should. It needs a test.
+- Whether a Touch ID enrollment made in Try SigmaOS works in the one app. Both read keys from the same folder, and Secure Enclave keys are bound to the Mac, so it should. It needs a test.
 - Whether fetched kits should come through the installer's signed catalog instead of this repository's releases, once the catalog host exists.

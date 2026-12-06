@@ -1,4 +1,4 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: keep held modifiers when the pointer moves
 
 Applies after the Command-chord and Korean Caps Lock patches.

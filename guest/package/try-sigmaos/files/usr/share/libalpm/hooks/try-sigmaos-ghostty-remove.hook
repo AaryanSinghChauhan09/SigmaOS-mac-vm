@@ -1,9 +1,9 @@
 [Trigger]
 Type = Path
 Operation = Remove
-Target = usr/lib/try-omarchy/ghostty-desktop-entry
+Target = usr/lib/try-sigmaos/ghostty-desktop-entry
 
 [Action]
-Description = Removing Try Omarchy's Ghostty desktop entry...
+Description = Removing Try SigmaOS's Ghostty desktop entry...
 When = PreTransaction
-Exec = /usr/lib/try-omarchy/ghostty-desktop-entry --remove
+Exec = /usr/lib/try-sigmaos/ghostty-desktop-entry --remove

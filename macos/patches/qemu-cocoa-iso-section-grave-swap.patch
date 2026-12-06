@@ -1,14 +1,14 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: swap ISO Section/Grave Linux keycodes on Mac hosts
 
-Applies after the Try Omarchy Cocoa input patches.
+Applies after the Try SigmaOS Cocoa input patches.
 
 Apple ISO keyboards report KEY_GRAVE and KEY_102ND swapped relative to the
 physical positions Linux XKB and applealu_iso models expect. The launcher
-sets TRYOMARCHY_KEYBOARD from the bundled helper; that value is the only
+sets TRYSIGMAOS_KEYBOARD from the bundled helper; that value is the only
 authority for the swap so Cocoa and the guest applealu_* model cannot
 disagree. Missing or non-iso values do not swap (no live HID fallback).
-ANSI and JIS hosts are unchanged. See omacom/try-omarchy#67.
+ANSI and JIS hosts are unchanged. See AaryanSinghChauhan09/SigmaOS-mac-vm#67.
 
 diff --git a/ui/cocoa.m b/ui/cocoa.m
 --- a/ui/cocoa.m
@@ -21,7 +21,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 + * Apple ISO keyboards engrave Section / the extra ISO key differently from PC
 + * ISO boards. Through Cocoa, KEY_GRAVE and KEY_102ND arrive swapped relative to
 + * the physical positions Linux XKB (and Applealu ISO models) expect. Only the
-+ * launch-time TRYOMARCHY_KEYBOARD value may enable this swap so it matches the
++ * launch-time TRYSIGMAOS_KEYBOARD value may enable this swap so it matches the
 + * guest model. No env means no swap.
 + */
 +static int cocoa_iso_swap_cached = -1;
@@ -33,7 +33,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 +    if (cocoa_iso_swap_cached >= 0) {
 +        return cocoa_iso_swap_cached;
 +    }
-+    geometry = getenv("TRYOMARCHY_KEYBOARD");
++    geometry = getenv("TRYSIGMAOS_KEYBOARD");
 +    if (geometry != NULL && geometry[0] != '\0') {
 +        cocoa_iso_swap_cached = strcmp(geometry, "iso") == 0;
 +        return cocoa_iso_swap_cached;

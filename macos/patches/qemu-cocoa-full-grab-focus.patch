@@ -1,12 +1,12 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: keep the full grab while our window is key
 
-Applies after the Try Omarchy product-identity, dynamic-display and
+Applies after the Try SigmaOS product-identity, dynamic-display and
 immersive-mode patches.
 
 Full grab installs a global CGEventTap so system and application Command
 chords reach the guest as Super, but upstream only lets that tap
-swallow an event while the mouse is grabbed. Try Omarchy runs an absolute
+swallow an event while the mouse is grabbed. Try SigmaOS runs an absolute
 pointing device, and notifyMouseModeChange releases the grab the moment the
 guest virtio-tablet driver binds; mouseExited releases it again whenever the
 pointer leaves the view. From then on every host Command chord is handed
@@ -51,7 +51,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
      QemuCocoaView *view = userInfo;
      NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
 -    if ([view isMouseGrabbed] && [view handleEvent:event]) {
-+    if (getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY")) {
++    if (getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY")) {
 +        [view isKeyboardCaptured];
 +        return cgEvent;
 +    }
@@ -130,7 +130,7 @@ diff --git a/ui/cocoa.m b/ui/cocoa.m
 +                    (isMouseGrabbed || full_grab_enabled);
 +
 +    /* Opt-in diagnostics contain focus state only, never key contents. */
-+    if (getenv("TRYOMARCHY_INPUT_TRACE")) {
++    if (getenv("TRYSIGMAOS_INPUT_TRACE")) {
 +        static pid_t lastForegroundPID = -2;
 +        static int lastState = -1;
 +        int state = ([NSApp isActive] ? 1 : 0) | (keyWindow ? 2 : 0) |

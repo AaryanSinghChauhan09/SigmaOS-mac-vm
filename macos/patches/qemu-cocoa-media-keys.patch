@@ -1,11 +1,11 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: optionally send the Mac's media keys to the guest
 
-Applies after the Try Omarchy host-keys patch.
+Applies after the Try SigmaOS host-keys patch.
 
 The Mac's play/pause, next and previous keys arrive as NX_SYSDEFINED
 aux-control events, not as key events, so the full-grab tap never sees
-them and macOS always handles them. Try Omarchy cannot forward them from
+them and macOS always handles them. Try SigmaOS cannot forward them from
 outside QEMU: its input bridge is not launched, and QMP accepts a single
 client, which the helper already holds.
 
@@ -131,7 +131,7 @@ index 7dc23ee..c5ba5b4 100644
 +        bool down;
 +
 +        if (media_keys_enabled && [view isKeyboardCaptured] &&
-+            !getenv("TRYOMARCHY_INPUT_OBSERVE_ONLY") &&
++            !getenv("TRYSIGMAOS_INPUT_OBSERVE_ONLY") &&
 +            [systemEvent subtype] == 8 /* NX_SUBTYPE_AUX_CONTROL_BUTTONS */ &&
 +            cocoa_media_key([systemEvent data1], &qcode, &down)) {
 +            [view sendMediaKey:qcode down:down];

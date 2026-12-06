@@ -62,13 +62,13 @@ class CocoaProductIdentityTests(unittest.TestCase):
         self.assertIn("quit %@?\", cocoa_product_name()", text)
         self.assertIn("[[NSProcessInfo processInfo] setProcessName:cocoa_product_name()];\n"
                       "    [QemuApplication sharedApplication];\n    cocoa_set_product_icon();", text)
-        self.assertEqual(text.count("Try Omarchy"), 1)
+        self.assertEqual(text.count("Try SigmaOS"), 1)
         self.assertNotIn("%s", text)
         self.assertEqual(text.count("qemu_name"), 2)
         self.assertIn('setTitle:[NSString stringWithFormat:@"%@ - (Press  "', text)
         self.assertEqual(text.count("setTitle:cocoa_product_name()]"), 2)
         self.assertIn('-name "guest=${product_name//,/,,}"', LAUNCHER.read_text(encoding="utf-8"))
-        self.assertIn("export TRYOMARCHY_PRODUCT_ICON", LAUNCHER.read_text(encoding="utf-8"))
+        self.assertIn("export TRYSIGMAOS_PRODUCT_ICON", LAUNCHER.read_text(encoding="utf-8"))
 
     def test_name_and_icon_compile_and_resolve(self) -> None:
         text = patched()
@@ -109,37 +109,37 @@ int main(int argc, char **argv)
             )
             bundle = work / "Kit.app/Contents/Resources"
             (bundle / "runtime/bin").mkdir(parents=True)
-            binary = bundle / "runtime/bin/Try Omarchy"
+            binary = bundle / "runtime/bin/Try SigmaOS"
             compiler = shlex.split(os.environ.get("CC", "cc"))
             subprocess.run(
                 compiler + ["-fno-objc-arc", "-Wall", "-Wextra", "-Werror", str(source),
                             "-framework", "AppKit", "-o", str(binary)],
                 check=True,
             )
-            (bundle / "TryOmarchy.icns").write_bytes(icns(16))
+            (bundle / "TrySigmaOS.icns").write_bytes(icns(16))
             installer_icon = work / "Installer.png"
             installer_icon.write_bytes(png(24, 12))
             (work / "product").mkdir()
-            link = work / "product/Omarchy Installer"
+            link = work / "product/SigmaOS Installer"
             link.symlink_to(binary)
-            environment = {key: value for key, value in os.environ.items() if key != "TRYOMARCHY_PRODUCT_ICON"}
+            environment = {key: value for key, value in os.environ.items() if key != "TRYSIGMAOS_PRODUCT_ICON"}
 
             def run(executable: Path, *arguments: str | bytes, icon_path: str | None = None) -> str:
                 env = dict(environment)
                 if icon_path is not None:
-                    env["TRYOMARCHY_PRODUCT_ICON"] = icon_path
+                    env["TRYSIGMAOS_PRODUCT_ICON"] = icon_path
                 return subprocess.run([str(executable), *arguments], capture_output=True, text=True,
                                       check=True, env=env).stdout.strip()
 
-            self.assertEqual(run(binary), "Try Omarchy|16x16")
-            self.assertEqual(run(binary, ""), "Try Omarchy|16x16")
-            self.assertEqual(run(binary, b"Omarchy \xff"), "Try Omarchy|16x16")
-            self.assertEqual(run(binary, "Omarchy Ünïcode 日本"), "Omarchy Ünïcode 日本|16x16")
-            self.assertEqual(run(link, "Omarchy Installer"), "Omarchy Installer|16x16")
-            self.assertEqual(run(link, "Omarchy Installer", icon_path=str(installer_icon)),
-                             "Omarchy Installer|24x12")
-            self.assertEqual(run(link, "Omarchy Installer", icon_path="Installer.png"), "Omarchy Installer|16x16")
-            self.assertEqual(run(binary, icon_path=str(work / "missing.png")), "Try Omarchy|unchanged")
+            self.assertEqual(run(binary), "Try SigmaOS|16x16")
+            self.assertEqual(run(binary, ""), "Try SigmaOS|16x16")
+            self.assertEqual(run(binary, b"SigmaOS \xff"), "Try SigmaOS|16x16")
+            self.assertEqual(run(binary, "SigmaOS Ünïcode 日本"), "SigmaOS Ünïcode 日本|16x16")
+            self.assertEqual(run(link, "SigmaOS Installer"), "SigmaOS Installer|16x16")
+            self.assertEqual(run(link, "SigmaOS Installer", icon_path=str(installer_icon)),
+                             "SigmaOS Installer|24x12")
+            self.assertEqual(run(link, "SigmaOS Installer", icon_path="Installer.png"), "SigmaOS Installer|16x16")
+            self.assertEqual(run(binary, icon_path=str(work / "missing.png")), "Try SigmaOS|unchanged")
 
 
 if __name__ == "__main__":

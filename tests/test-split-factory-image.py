@@ -24,10 +24,10 @@ class SplitFactoryImageTests(unittest.TestCase):
         self.guest.mkdir()
 
     def write_guest(self, image: bytes, compressed_sha: str | None = None) -> None:
-        (self.guest / "omarchy.img.zst").write_bytes(image)
+        (self.guest / "sigmaos.img.zst").write_bytes(image)
         (self.guest / "factory.json").write_text(json.dumps({
             "disk": {"sha256": "a" * 64},
-            "compressed": {"path": "omarchy.img.zst",
+            "compressed": {"path": "sigmaos.img.zst",
                            "sha256": compressed_sha or hashlib.sha256(image).hexdigest()},
         }))
 
@@ -51,7 +51,7 @@ class SplitFactoryImageTests(unittest.TestCase):
                 self.assertEqual("a" * 64, manifest["identity"])
                 joined = b""
                 for index, part in enumerate(manifest["parts"], start=1):
-                    name = f"omarchy.img.zst.{index:03d}"
+                    name = f"sigmaos.img.zst.{index:03d}"
                     self.assertEqual(f"https://example.com/releases/download/v1.0.0/{name}", part["url"])
                     data = (self.root / "assets" / name).read_bytes()
                     self.assertEqual(part["bytes"], len(data))

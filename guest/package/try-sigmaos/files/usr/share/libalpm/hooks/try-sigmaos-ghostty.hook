@@ -4,9 +4,9 @@ Operation = Install
 Operation = Upgrade
 Operation = Remove
 Target = usr/bin/ghostty
-Target = usr/lib/try-omarchy/ghostty-desktop-entry
+Target = usr/lib/try-sigmaos/ghostty-desktop-entry
 
 [Action]
-Description = Routing Ghostty through Try Omarchy's software renderer...
+Description = Routing Ghostty through Try SigmaOS's software renderer...
 When = PostTransaction
-Exec = /usr/lib/try-omarchy/ghostty-desktop-entry
+Exec = /usr/lib/try-sigmaos/ghostty-desktop-entry

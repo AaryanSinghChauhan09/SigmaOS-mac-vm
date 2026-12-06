@@ -6,7 +6,7 @@
   kit_signature.py notarize --profile PROFILE ARCHIVE
   kit_signature.py staple KIT
 
-Every Mach-O in the kit is signed as dev.tryomarchy.kit: libraries first, then
+Every Mach-O in the kit is signed as dev.trysigmaos.kit: libraries first, then
 the other tools, then QEMU with the hypervisor and microphone, then the helper
 with the camera and microphone. A Developer ID signature carries the hardened
 runtime and a secure timestamp. An ad hoc signature carries neither, because
@@ -39,11 +39,11 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IDENTIFIER = "dev.tryomarchy.kit"
+IDENTIFIER = "dev.trysigmaos.kit"
 TEAM = "RZC79MPD34"
 QEMU_ENTITLEMENTS = ROOT / "macos/qemu-hvf.entitlements"
-HELPER_ENTITLEMENTS = ROOT / "macos/omarchy-vm-helper.entitlements"
-NETWORK_SERVICE = "dev.tryomarchy.kit.network"
+HELPER_ENTITLEMENTS = ROOT / "macos/sigmaos-vm-helper.entitlements"
+NETWORK_SERVICE = "dev.trysigmaos.kit.network"
 THIN = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe"}
 FAT = {b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"}
 LIBRARY_TYPES = {6, 8}
@@ -67,10 +67,10 @@ def layout(kit: Path) -> Layout:
     """Where the kit's code is: the one place that knows the kit's layout."""
     contents = kit / "Contents"
     network = contents / "Resources/network"
-    return Layout(code=kit, qemu=contents / "Resources/runtime/bin/Try Omarchy",
-                  helper=contents / "MacOS/omarchy-vm-helper", daemon=contents / "MacOS/omarchy-network-daemon",
+    return Layout(code=kit, qemu=contents / "Resources/runtime/bin/Try SigmaOS",
+                  helper=contents / "MacOS/sigmaos-vm-helper", daemon=contents / "MacOS/sigmaos-network-daemon",
                   pinned=tuple(network / name for name in
-                               ("socket_vmnet", "omarchy-network-supervisor", "omarchy-network-client")),
+                               ("socket_vmnet", "sigmaos-network-supervisor", "sigmaos-network-client")),
                   bundle=kit)
 
 

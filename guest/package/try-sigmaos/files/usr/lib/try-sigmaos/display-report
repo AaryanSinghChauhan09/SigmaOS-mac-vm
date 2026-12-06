@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Report Hyprland's display layout to the Mac on dev.tryomarchy.display.
+"""Report Hyprland's display layout to the Mac on dev.trysigmaos.display.
 
 The package's Hyprland profile runs it whenever the layout may have changed:
 an output comes or goes, moves, or takes a new scale. The Mac places its
@@ -22,8 +22,8 @@ import subprocess
 import sys
 import time
 
-PORT = Path(os.environ.get("TRY_OMARCHY_DISPLAY_PORT", "/dev/virtio-ports/dev.tryomarchy.display"))
-STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "try-omarchy-display-report"
+PORT = Path(os.environ.get("TRY_SIGMAOS_DISPLAY_PORT", "/dev/virtio-ports/dev.trysigmaos.display"))
+STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "try-sigmaos-display-report"
 # The Mac reads up to this many outputs.
 MAX_OUTPUTS = 8
 # A full port takes the report once the Mac has read what came before.

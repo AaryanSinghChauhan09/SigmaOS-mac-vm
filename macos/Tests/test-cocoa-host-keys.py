@@ -92,7 +92,7 @@ int main(void) {{
         reenable = builder.index('patch -d "$source_dir" -p1 -f -i "$reenable_patch"')
         host_keys = builder.index('patch -d "$source_dir" -p1 -f -i "$host_keys_patch"')
         self.assertLess(reenable, host_keys)
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa host-keys patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa host-keys patch"', builder)
 
 
 if __name__ == "__main__":

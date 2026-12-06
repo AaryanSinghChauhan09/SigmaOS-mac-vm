@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Try Omarchy Settings
+Name=Try SigmaOS Settings
 Comment=Open the settings of the Mac app that runs this VM
-Exec=omarchy-native-settings
-TryExec=omarchy-native-settings
-Icon=/usr/share/pixmaps/omarchy.png
+Exec=sigmaos-native-settings
+TryExec=sigmaos-native-settings
+Icon=/usr/share/pixmaps/sigmaos.png
 NoDisplay=true
 Terminal=false
 Categories=Settings;

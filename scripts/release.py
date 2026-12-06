@@ -104,7 +104,7 @@ def validate_tag(root: Path, tag: str, head: str) -> bool:
 
 
 def verify_release_artifacts(root: Path, tag: str) -> None:
-    app = root / "dist/release.noindex/Try Omarchy.app"
+    app = root / "dist/release.noindex/Try SigmaOS.app"
     try:
         info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     except (OSError, plistlib.InvalidFileException, ValueError) as error:
@@ -112,15 +112,15 @@ def verify_release_artifacts(root: Path, tag: str) -> None:
 
     version = tag.removeprefix("v")
     if (info.get("CFBundleShortVersionString") != version
-            or info.get("TryOmarchyBuildDescribe") != tag):
+            or info.get("TrySigmaOSBuildDescribe") != tag):
         raise ValueError(f"built app version does not match {tag}")
 
-    dmg = root / "dist" / "TryOmarchy.dmg"
+    dmg = root / "dist" / "TrySigmaOS.dmg"
     if not dmg.is_file():
         raise ValueError(f"release DMG was not produced: {dmg}")
 
     # Installers pin the kit by this digest.
-    kit = root / "dist/kit.noindex/TryOmarchyKit.zip"
+    kit = root / "dist/kit.noindex/TrySigmaOSKit.zip"
     try:
         recorded = (kit.parent / f"{kit.name}.sha256").read_text().split()[0]
         actual = hashlib.sha256(kit.read_bytes()).hexdigest()
@@ -131,8 +131,8 @@ def verify_release_artifacts(root: Path, tag: str) -> None:
 
     # Installers compare kits by this version before and after downloading one.
     try:
-        published = kit_manifest.read(kit.parent / "TryOmarchyKit.json")
-        bundled = kit_manifest.read(kit.parent / "TryOmarchyKit.bundle/Contents/Resources/kit.json")
+        published = kit_manifest.read(kit.parent / "TrySigmaOSKit.json")
+        bundled = kit_manifest.read(kit.parent / "TrySigmaOSKit.bundle/Contents/Resources/kit.json")
     except (OSError, ValueError) as error:
         raise ValueError(f"the kit has no valid manifest: {error}") from error
     if published != bundled or published["version"] != tag:
@@ -144,7 +144,7 @@ def verify_release_artifacts(root: Path, tag: str) -> None:
         parts = manifest["parts"]
     except (OSError, ValueError, KeyError) as error:
         raise ValueError(f"the app has no factory download manifest: {error}") from error
-    prefix = f"https://github.com/omacom/try-omarchy/releases/download/{tag}/"
+    prefix = f"https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/download/{tag}/"
     for part in parts:
         name = part["url"].removeprefix(prefix)
         if name == part["url"] or "/" in name:
@@ -162,8 +162,8 @@ def check_kit(root: Path, identity: str) -> None:
 
 
 def write_dmg_digest(root: Path) -> Path:
-    """People check a downloaded DMG with `shasum -a 256 -c TryOmarchy.dmg.sha256`."""
-    dmg = root / "dist/TryOmarchy.dmg"
+    """People check a downloaded DMG with `shasum -a 256 -c TrySigmaOS.dmg.sha256`."""
+    dmg = root / "dist/TrySigmaOS.dmg"
     digest = dmg.with_name(f"{dmg.name}.sha256")
     digest.write_text(f"{hashlib.sha256(dmg.read_bytes()).hexdigest()}  {dmg.name}\n")
     return digest
@@ -172,10 +172,10 @@ def write_dmg_digest(root: Path) -> Path:
 def release_assets(root: Path, kit: bool = False) -> list[Path]:
     """The DMG, its digest and the factory parts; the kit only when asked,
     since no installer downloads it from a release yet."""
-    assets = [root / "dist/TryOmarchy.dmg", root / "dist/TryOmarchy.dmg.sha256"]
+    assets = [root / "dist/TrySigmaOS.dmg", root / "dist/TrySigmaOS.dmg.sha256"]
     if kit:
         bundle = root / "dist/kit.noindex"
-        assets += [bundle / "TryOmarchyKit.zip", bundle / "TryOmarchyKit.zip.sha256", bundle / "TryOmarchyKit.json"]
+        assets += [bundle / "TrySigmaOSKit.zip", bundle / "TrySigmaOSKit.zip.sha256", bundle / "TrySigmaOSKit.json"]
     return [*assets, *sorted((root / "dist/factory").glob("*"))]
 
 
@@ -226,7 +226,7 @@ def release(root: Path, make: str) -> None:
         print(f"Created local tag {tag}", flush=True)
     try:
         version = build_version(root)
-        if not version or version["TryOmarchyBuildDescribe"] != tag:
+        if not version or version["TrySigmaOSBuildDescribe"] != tag:
             raise ValueError(f"app version does not resolve to {tag}; check the tags on HEAD")
         subprocess.run([
             str(root / "macos/build-app.sh"), "--configuration", "production", "--dmg", "--kit",
@@ -239,7 +239,7 @@ def release(root: Path, make: str) -> None:
     except (ValueError, OSError, subprocess.CalledProcessError, KeyboardInterrupt):
         print(f"Local tag {tag} remains. Retry with make release VERSION={tag}", file=sys.stderr)
         raise
-    print(f"Release DMG: {root / 'dist' / 'TryOmarchy.dmg'}", flush=True)
+    print(f"Release DMG: {root / 'dist' / 'TrySigmaOS.dmg'}", flush=True)
     print("After verifying it, run make publish to push the tag and attach the DMG and", flush=True)
     print(f"factory image parts to the {tag} draft release.", flush=True)
 

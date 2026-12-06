@@ -11,8 +11,8 @@ replace the existing multitouch touchscreen device.
 
 ## Guest configuration
 
-The `try-omarchy` package's Hyprland profile loads
-`/usr/share/try-omarchy/pinch-input.lua` on every configuration reload. It
+The `try-sigmaos` package's Hyprland profile loads
+`/usr/share/try-sigmaos/pinch-input.lua` on every configuration reload. It
 disables tapping and disable-while-typing for the gesture device. Its
 synthetic contacts must not become tap clicks or be suppressed after keyboard
 input. It also turns off natural scrolling for the device, because macOS has

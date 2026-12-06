@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: offer the guest at least 800x600 pixels
 
-Applies after the other Try Omarchy Cocoa patches.
+Applies after the other Try SigmaOS Cocoa patches.
 
 The dynamic-display patch makes the guest's preferred mode follow the
 window, and virtio-gpu keeps offering that mode after a guest reboot. In a

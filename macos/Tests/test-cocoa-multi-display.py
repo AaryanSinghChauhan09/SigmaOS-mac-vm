@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "macos/patches/qemu-cocoa-multi-display.patch"
 BUILDER = ROOT / "macos/build-qemu-gpu-runtime.sh"
 LAUNCHER = ROOT / "macos/run-qemu-gpu.sh"
-HOST_CONFIG = ROOT / "guest/package/try-omarchy/files/usr/lib/try-omarchy/host-config"
+HOST_CONFIG = ROOT / "guest/package/try-sigmaos/files/usr/lib/try-sigmaos/host-config"
 
 
 def patch_lines(prefix: str) -> list[str]:
@@ -103,10 +103,10 @@ class CocoaMultiDisplayTests(unittest.TestCase):
     def test_layout_and_gpu_id_are_the_launchers(self) -> None:
         added = "\n".join(patch_lines("+"))
         launcher = LAUNCHER.read_text(encoding="utf-8")
-        self.assertIn('getenv("TRYOMARCHY_DISPLAY_LAYOUT")', added)
-        self.assertIn("export TRYOMARCHY_DISPLAY_LAYOUT=$display_layout", launcher)
-        self.assertIn('qemu_console_lookup_by_device_name("omarchy-gpu", i, NULL)', added)
-        self.assertIn("virtio-gpu-gl-pci,id=omarchy-gpu,max_outputs=$display_count,xres=$gpu_xres,yres=$gpu_yres,", launcher)
+        self.assertIn('getenv("TRYSIGMAOS_DISPLAY_LAYOUT")', added)
+        self.assertIn("export TRYSIGMAOS_DISPLAY_LAYOUT=$display_layout", launcher)
+        self.assertIn('qemu_console_lookup_by_device_name("sigmaos-gpu", i, NULL)', added)
+        self.assertIn("virtio-gpu-gl-pci,id=sigmaos-gpu,max_outputs=$display_count,xres=$gpu_xres,yres=$gpu_yres,", launcher)
         # Head N-1 shows Virtual-N: the same names the guest's host-config reads.
         self.assertIn('sscanf(entries[i], "Virtual-%u:%dx%d%n", &output, &x, &y, &end)', added)
         self.assertIn("placement='Virtual-[1-9][0-9]?:[0-9]{1,5}x[0-9]{1,5}'",

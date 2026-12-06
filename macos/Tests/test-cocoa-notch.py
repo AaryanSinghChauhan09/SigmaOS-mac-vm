@@ -44,7 +44,7 @@ class CocoaNotchTests(unittest.TestCase):
         builder = BUILDER.read_text(encoding="utf-8")
         digest = hashlib.sha256(PATCH.read_bytes()).hexdigest()
         self.assertIn(f"notch_patch_sha256={digest}", builder)
-        self.assertIn('verify_file_sha "Try Omarchy Cocoa notch patch"', builder)
+        self.assertIn('verify_file_sha "Try SigmaOS Cocoa notch patch"', builder)
         applied = re.findall(r'^patch -d "\$source_dir" -p1 -f -i "\$(\w+)"$', builder, re.MULTILINE)
         # Only the Command-chord, touch-scroll, Korean Caps Lock, pointer-mapping, pointer modifier, multi-display, guest-layout, host-shortcuts and release-key patches, made against this one, come later.
         self.assertEqual(applied[applied.index("notch_patch") + 1:],
@@ -141,8 +141,8 @@ class CocoaNotchTests(unittest.TestCase):
     def test_opt_out_and_hook_come_before_full_screen(self) -> None:
         text = patched()
         self.assertIn("                             opts->u.cocoa.immersive;\n"
-                      "    notch_panel_enabled = !getenv(\"TRYOMARCHY_NOTCH\") ||\n", text)
-        after = text[text.index('getenv("TRYOMARCHY_NOTCH")'):]
+                      "    notch_panel_enabled = !getenv(\"TRYSIGMAOS_NOTCH\") ||\n", text)
+        after = text[text.index('getenv("TRYSIGMAOS_NOTCH")'):]
         self.assertLess(after.index("cocoa_notch_hook_install();"),
                         after.index("/* if fullscreen mode is to be used */"))
 

@@ -3,7 +3,7 @@
 The Mac app, its bundled factory image, and an existing guest have separate
 versions. Package updates inside the guest do not update the Mac app or QEMU.
 Replacing the app preserves the existing VM; the guest keeps updating itself
-with `omarchy update`. The app offers its bundled `try-omarchy` package at the
+with `sigmaos update`. The app offers its bundled `try-sigmaos` package at the
 next boot (see [integration updates](integration-updates.md)).
 
 ## Release checks
@@ -24,18 +24,18 @@ quiet. Unknown installed releases and development builds never receive an
 automatic update prompt. Reading an available-update result in the manual
 Updates window also counts as its notification.
 
-The checker uses GitHub's public `/repos/omacom/try-omarchy/releases/latest`
+The checker uses GitHub's public `/repos/AaryanSinghChauhan09/SigmaOS-mac-vm/releases/latest`
 endpoint without credentials. It accepts published, non-prerelease `vX.Y.Z`
-tags with an uploaded `TryOmarchy.dmg`. It also accepts the previously used
-`TryOmarchy-vX.Y.Z.dmg` when its version matches the tag. Versions compare
+tags with an uploaded `TrySigmaOS.dmg`. It also accepts the previously used
+`TrySigmaOS-vX.Y.Z.dmg` when its version matches the tag. Versions compare
 numerically. The download action opens the project's release page so the user
 can read notes and OS requirements. GitHub release metadata does not declare a
 structured minimum macOS version; this stage does not claim compatibility or
 select an installer for the host.
 
 Accurate installed-release comparisons depend on the build metadata proposed
-in [PR #223](https://github.com/omacom/try-omarchy/pull/223):
-`TryOmarchyBuildDescribe` must exactly equal `v` followed by
+in [PR #223](https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/pull/223):
+`TrySigmaOSBuildDescribe` must exactly equal `v` followed by
 `CFBundleShortVersionString`. Without that agreement, the checker cannot
 identify the installed release and never reports it as up to date. No existing
 guest package version is used as a substitute.

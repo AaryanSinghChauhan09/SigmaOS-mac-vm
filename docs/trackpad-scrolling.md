@@ -18,13 +18,13 @@ The contacts land when AppKit begins a scroll, move with each precise delta, and
 
 Each landing uses new tracking IDs. If a full guest queue drops a release frame, the next gesture reads as a new touch rather than as the old contacts jumping.
 
-The contacts move as libinput's default, non-natural finger scrolling expects. The guest therefore scrolls in the direction macOS chose, including its natural scrolling setting. The guest package turns off natural scrolling for this device, so turning it on for touchpads in Omarchy doesn't reverse it again.
+The contacts move as libinput's default, non-natural finger scrolling expects. The guest therefore scrolls in the direction macOS chose, including its natural scrolling setting. The guest package turns off natural scrolling for this device, so turning it on for touchpads in SigmaOS doesn't reverse it again.
 
 The touchpad is a 3.3 m square sensor at 10 units/mm, so one gesture can travel about 10,000 points before it reaches an edge. A scroll that still reaches an edge lifts and lands again at the opposite edge. Contacts stay 12.5% inside every edge, clear of libinput's palm and thumb zones.
 
 ## Speed
 
-macOS sets how many points each scroll event carries, including its own acceleration and the trackpad scrolling speed in System Settings. A fast scroll moves the contacts 0.12 mm per point. Slower scrolls move them less, down to 0.35 times as far below 4 points per event, rising smoothly to the full distance at 40 points per event. Normal scrolling is calmer, and flicks keep their reach. The guest's touchpad settings then tune the speed, as on real hardware: Omarchy sets `touchpad.scroll_factor` to 0.4 and adjusts some terminals with `scroll_touchpad`.
+macOS sets how many points each scroll event carries, including its own acceleration and the trackpad scrolling speed in System Settings. A fast scroll moves the contacts 0.12 mm per point. Slower scrolls move them less, down to 0.35 times as far below 4 points per event, rising smoothly to the full distance at 40 points per event. Normal scrolling is calmer, and flicks keep their reach. The guest's touchpad settings then tune the speed, as on real hardware: SigmaOS sets `touchpad.scroll_factor` to 0.4 and adjusts some terminals with `scroll_touchpad`.
 
 ## Differences from the wheel path
 
@@ -34,7 +34,7 @@ libinput also locks finger scrolling to one axis until both axes are clearly in 
 
 ## Touch jumps
 
-libinput discards a touch that moves more than 20 mm in 12 ms, or speeds up by more than 7 mm in one frame, as a hardware glitch. macOS scroll deltas cross those limits on any fast swipe, and a VM's frame timing makes them worse, so fast swipes would not scroll. The guest package's libinput quirk, `/usr/share/libinput/90-try-omarchy.quirks`, turns jump detection off for this device only. libinput has no generic setting for it, so the quirk uses the model flag whose only effect is that ([libinput#506](https://gitlab.freedesktop.org/libinput/libinput/-/issues/506)).
+libinput discards a touch that moves more than 20 mm in 12 ms, or speeds up by more than 7 mm in one frame, as a hardware glitch. macOS scroll deltas cross those limits on any fast swipe, and a VM's frame timing makes them worse, so fast swipes would not scroll. The guest package's libinput quirk, `/usr/share/libinput/90-try-sigmaos.quirks`, turns jump detection off for this device only. libinput has no generic setting for it, so the quirk uses the model flag whose only effect is that ([libinput#506](https://gitlab.freedesktop.org/libinput/libinput/-/issues/506)).
 
 ## Validation
 

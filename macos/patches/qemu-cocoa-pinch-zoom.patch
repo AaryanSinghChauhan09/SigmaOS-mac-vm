@@ -1,7 +1,7 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] cocoa: forward magnification through a dedicated virtio touchpad
 
-Applies after the existing Try Omarchy QEMU patches. Preserve the tablet and
+Applies after the existing Try SigmaOS QEMU patches. Preserve the tablet and
 multitouch touchscreen; the new pinch device accepts only multitouch events.
 The Cocoa bridge reconstructs two symmetric contacts from magnification and
 releases them on cancellation or loss of keyboard focus. Guest configuration

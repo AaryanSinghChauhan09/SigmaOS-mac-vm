@@ -13,7 +13,7 @@ import sys
 from release import VERSION, git, release_assets, verify_release_artifacts, write_dmg_digest
 
 
-REPOSITORY = "omacom/try-omarchy"
+REPOSITORY = "AaryanSinghChauhan09/SigmaOS-mac-vm"
 
 
 def gh(*arguments: str) -> str:
@@ -21,12 +21,12 @@ def gh(*arguments: str) -> str:
 
 
 def built_tag(root: Path) -> str:
-    app = root / "dist/release.noindex/Try Omarchy.app"
+    app = root / "dist/release.noindex/Try SigmaOS.app"
     try:
         info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     except (OSError, plistlib.InvalidFileException, ValueError) as error:
         raise ValueError(f"no release build to publish; run make release first ({error})") from error
-    tag = info.get("TryOmarchyBuildDescribe", "")
+    tag = info.get("TrySigmaOSBuildDescribe", "")
     if not VERSION.fullmatch(tag) or not tag.startswith("v"):
         raise ValueError(f"the built app is not a release build ({tag or 'no version'}); run make release")
     return tag
@@ -97,7 +97,7 @@ def publish(root: Path, kit: bool = False) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
-    parser.add_argument("--kit", action="store_true", help="also attach the kit (TryOmarchyKit.zip and its files)")
+    parser.add_argument("--kit", action="store_true", help="also attach the kit (TrySigmaOSKit.zip and its files)")
     args = parser.parse_args()
     publish(args.root.resolve(), args.kit)
 

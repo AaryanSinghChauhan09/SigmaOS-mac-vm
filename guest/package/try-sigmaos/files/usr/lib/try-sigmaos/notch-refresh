@@ -1,25 +1,25 @@
 #!/bin/bash
 #
-# notch-refresh WIDTHxHEIGHT [OUTPUT]: called by omarchy-native-display-sync
+# notch-refresh WIDTHxHEIGHT [OUTPUT]: called by sigmaos-native-display-sync
 # with each mode it gives one of the VM's outputs (Virtual-1 when unnamed).
 #
-# Omarchy's bar finds a screen's camera cutout by the mode Quickshell last read
+# SigmaOS's bar finds a screen's camera cutout by the mode Quickshell last read
 # from Hyprland, and Quickshell reads monitors again only when an output comes
-# or goes, on a config reload, or when one of Omarchy's overlays opens. The
+# or goes, on a config reload, or when one of SigmaOS's overlays opens. The
 # mode set here brings none of those, so after the Mac's full screen starts or
 # ends covering the notch, the bar would keep the previous mode's layout
 # (docs/camera-notch.md). When the mode enters, leaves or moves between the
 # cutouts' modes, a headless output that comes and goes at once makes Quickshell
 # read every monitor again. Other mode changes, a window being resized for one,
 # an output that is not the panel with the housing, and a Mac without a notch
-# do nothing. Remove this once Omarchy's bar refreshes Hyprland's monitors when
+# do nothing. Remove this once SigmaOS's bar refreshes Hyprland's monitors when
 # its screen changes size.
 
 set -euo pipefail
 
-cutouts=${TRY_OMARCHY_DISPLAY_CUTOUTS:-/run/try-omarchy/display-cutouts.json}
-state=${TRY_OMARCHY_NOTCH_STATE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/try-omarchy/notch-mode}
-refresh_output=TRYOMARCHY-REFRESH
+cutouts=${TRY_SIGMAOS_DISPLAY_CUTOUTS:-/run/try-sigmaos/display-cutouts.json}
+state=${TRY_SIGMAOS_NOTCH_STATE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/try-sigmaos/notch-mode}
+refresh_output=TRYSIGMAOS-REFRESH
 
 mode=${1:-}
 output=${2:-Virtual-1}

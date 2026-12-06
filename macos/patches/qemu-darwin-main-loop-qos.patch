@@ -1,8 +1,8 @@
-From: Try Omarchy contributors
+From: Try SigmaOS contributors
 Subject: [PATCH] darwin: the main loop runs at user-interactive QoS
 
 What: the qemu_main thread (QEMU's main loop on macOS) asks for
-QOS_CLASS_USER_INTERACTIVE; TRYOMARCHY_MAIN_LOOP_QOS=default keeps the default
+QOS_CLASS_USER_INTERACTIVE; TRYSIGMAOS_MAIN_LOOP_QOS=default keeps the default
 QoS. QEMU's log says which one it got.
 
 Why: the main loop feeds the sound card (the HDA DMA timer and the 1 ms
@@ -18,7 +18,7 @@ Tested in OmacVM: QEMU's log line; the audio-crackle measurements (run.sh, analy
 
 Adapted from OmacVM's patch of the same name (MIT,
 https://github.com/gillesgoetsch/OmacVM), with its log lines and
-environment variable renamed for Try Omarchy.
+environment variable renamed for Try SigmaOS.
 
 --- a/system/main.c
 +++ b/system/main.c
@@ -35,21 +35,21 @@ environment variable renamed for Try Omarchy.
 + * and runs virgl. At the default QoS it competes with the vCPU threads, so a
 + * busy guest on a busy Mac delays it by tens of ms and the sound breaks up.
 + * User-interactive QoS (as the window thread) puts it first.
-+ * TRYOMARCHY_MAIN_LOOP_QOS=default keeps the default.
++ * TRYSIGMAOS_MAIN_LOOP_QOS=default keeps the default.
 + */
-+static void tryomarchy_main_loop_qos(void)
++static void trysigmaos_main_loop_qos(void)
 +{
-+    const char *v = getenv("TRYOMARCHY_MAIN_LOOP_QOS");
++    const char *v = getenv("TRYSIGMAOS_MAIN_LOOP_QOS");
 +
 +    if (v && strcmp(v, "default") == 0) {
-+        fprintf(stderr, "Try Omarchy: main loop QoS: default\n");
++        fprintf(stderr, "Try SigmaOS: main loop QoS: default\n");
 +        return;
 +    }
 +    if (pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) != 0) {
-+        fprintf(stderr, "Try Omarchy: main loop QoS: default (user-interactive refused)\n");
++        fprintf(stderr, "Try SigmaOS: main loop QoS: default (user-interactive refused)\n");
 +        return;
 +    }
-+    fprintf(stderr, "Try Omarchy: main loop QoS: user-interactive\n");
++    fprintf(stderr, "Try SigmaOS: main loop QoS: user-interactive\n");
 +}
 +#endif
 +
@@ -58,7 +58,7 @@ environment variable renamed for Try Omarchy.
      int status;
  
 +#ifdef CONFIG_DARWIN
-+    tryomarchy_main_loop_qos();
++    trysigmaos_main_loop_qos();
 +#endif
      replay_mutex_lock();
      bql_lock();

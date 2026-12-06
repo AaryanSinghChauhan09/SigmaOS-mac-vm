@@ -2,24 +2,24 @@
 # Remove the factory image build's Limine entry once the VM has its own.
 #
 # The factory builds the image under a machine ID of its own and seals it
-# without one, so each VM makes its own ID at first boot. Omarchy's first-boot
+# without one, so each VM makes its own ID at first boot. SigmaOS's first-boot
 # setup then adds an entry for that ID and keeps the build's, because a shared
 # ESP holds other systems' entries. The build's entry stays first in Limine's
-# menu and keeps booting the image's old kernel after Omarchy updates it, or
+# menu and keeps booting the image's old kernel after SigmaOS updates it, or
 # stops at a hash mismatch on the UKI both entries name
-# (https://github.com/omacom/try-omarchy/issues/426). A VM's ESP is its own,
+# (https://github.com/AaryanSinghChauhan09/SigmaOS-mac-vm/issues/426). A VM's ESP is its own,
 # but this still removes only what the factory left, and only once this
 # machine's own entry boots files that are there: an entry named by another
-# machine ID with one linux-omarchy kernel, booting the vmlinuz and initramfs
-# in that ID's directory or the linux-omarchy UKI, and that directory when it
+# machine ID with one linux-sigmaos kernel, booting the vmlinuz and initramfs
+# in that ID's directory or the linux-sigmaos UKI, and that directory when it
 # holds no more than those two files. UKI files are never removed.
 set -uo pipefail
 
-root=${TRY_OMARCHY_ROOT:-}
+root=${TRY_SIGMAOS_ROOT:-}
 log() { echo "factory-boot-entry: $*"; }
 
-grep -qsx 'builder=try-omarchy-upstream' "$root/var/lib/omarchy/image/target" \
-  "$root/var/lib/omarchy/image/target.booted" || exit 0
+grep -qsx 'builder=try-sigmaos-upstream' "$root/var/lib/sigmaos/image/target" \
+  "$root/var/lib/sigmaos/image/target.booted" || exit 0
 
 esp=$(sed -n 's/^ESP_PATH=["'\'']\{0,1\}\([^"'\'']*\).*/\1/p' "$root/etc/default/limine" 2>/dev/null | tail -1)
 esp=$root${esp:-/boot}
@@ -46,7 +46,7 @@ parse() {
       depth = match(header, /[^\/]/) - 1
       if (depth == 1) { flush(); top = 1; next }
       name = substr(header, depth + 1); sub(/^\+/, "", name); sub(/[[:space:]]+$/, "", name)
-      if (depth != 2 || name != "linux-omarchy" || ++kernels > 1) foreign = 1
+      if (depth != 2 || name != "linux-sigmaos" || ++kernels > 1) foreign = 1
       next
     }
     !top { next }
@@ -61,8 +61,8 @@ parse() {
       value = substr($0, index($0, ":") + 1); sub(/^[[:space:]]*/, "", value); sub(/[[:space:]]+$/, "", value)
       found[++count] = key " " value
       if (id == "") foreign = 1
-      else if (value !~ ("^boot\\(\\):/" id "/linux-omarchy/(vmlinuz|initramfs)(#[0-9a-f]+)?$") &&
-               !(key == "path" && value ~ /^boot\(\):\/EFI\/Linux\/[A-Za-z0-9]+_linux-omarchy\.efi(#[0-9a-f]+)?$/)) foreign = 1
+      else if (value !~ ("^boot\\(\\):/" id "/linux-sigmaos/(vmlinuz|initramfs)(#[0-9a-f]+)?$") &&
+               !(key == "path" && value ~ /^boot\(\):\/EFI\/Linux\/[A-Za-z0-9]+_linux-sigmaos\.efi(#[0-9a-f]+)?$/)) foreign = 1
     }
     END { flush() }
   ' "$conf"
@@ -87,15 +87,15 @@ own_entry_boots() {
   ((kernel))
 }
 
-# The directory holds no more than linux-omarchy/vmlinuz and initramfs.
+# The directory holds no more than linux-sigmaos/vmlinuz and initramfs.
 factory_directory() {
   local dir=$esp/$1 path
   [[ -e $dir ]] || return 0
   [[ -d $dir && ! -L $dir ]] || return 1
   while IFS= read -r -d '' path; do
     case ${path#"$dir"/} in
-      linux-omarchy) [[ -d $path && ! -L $path ]] || return 1 ;;
-      linux-omarchy/vmlinuz | linux-omarchy/initramfs) [[ -f $path && ! -L $path ]] || return 1 ;;
+      linux-sigmaos) [[ -d $path && ! -L $path ]] || return 1 ;;
+      linux-sigmaos/vmlinuz | linux-sigmaos/initramfs) [[ -f $path && ! -L $path ]] || return 1 ;;
       *) return 1 ;;
     esac
   done < <(find "$dir" -mindepth 1 -print0)
