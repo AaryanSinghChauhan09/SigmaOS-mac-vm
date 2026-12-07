@@ -14,6 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The guest jobs install from SigmaOS's live aarch64 repositories. Until
+  # pkgs.sigmaos.org resolves they cannot run; the gate reports a skip instead
+  # of a failure. Remove it once the repositories are provisioned.
+  mirrors:
+    name: SigmaOS mirrors reachable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      reachable: ${{ steps.check.outputs.reachable }}
+    steps:
+      - name: Check the live repositories
+        id: check
+        run: |
+          if curl -fsS --max-time 15 -o /dev/null https://pkgs.sigmaos.org/edge/aarch64/sigmaos.db; then
+            echo "reachable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reachable=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::pkgs.sigmaos.org is not reachable yet; guest jobs that need the live SigmaOS repositories are skipped."
+          fi
+
   checks:
     name: ${{ matrix.target == 'test' && 'Tests' || 'Build' }} (${{ matrix.os }})
     strategy:
@@ -69,6 +89,8 @@ jobs:
   # repository, signatures checked against guest/keys).
   guest-contracts:
     name: Guest contracts (Linux)
+    needs: mirrors
+    if: needs.mirrors.outputs.reachable == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
 
@@ -103,6 +125,8 @@ jobs:
   # are cached; every check runs on every change.
   guest-package:
     name: Guest package install (Linux)
+    needs: mirrors
+    if: needs.mirrors.outputs.reachable == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
 
@@ -163,6 +187,8 @@ jobs:
   # builds a new factory here instead.
   guest-desktop:
     name: Guest desktop (Linux)
+    needs: mirrors
+    if: needs.mirrors.outputs.reachable == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
 
