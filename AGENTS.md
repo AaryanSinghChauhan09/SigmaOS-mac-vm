@@ -88,3 +88,7 @@ When users will notice a change, update the manual. When the design changes, upd
 - **Keep docs, commits and PRs short and plain.** Say what something does, not how good it is. Use one idea per sentence.
 - **Write Markdown in full lines,** with no hard wrapping. Break lines only at structure: headings, list items, table rows.
 - **Docs describe intent and behaviour,** not implementation; that's in the code. History belongs in git.
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-mac-vm-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
