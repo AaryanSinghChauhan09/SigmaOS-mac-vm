@@ -1,6 +1,6 @@
 ---
 name: sigmaos-mac-vm-maintenance
-description: Maintain SigmaOS-mac-vm (sigmaos): Maintain SigmaOS-mac-vm implementation, tests, security, and SigmaOS fleet parity.
+description: "Maintain SigmaOS-mac-vm (sigmaos): Maintain SigmaOS-mac-vm implementation, tests, security, and SigmaOS fleet parity."
 ---
 
 # SigmaOS-mac-vm Maintenance & Parity Skill
