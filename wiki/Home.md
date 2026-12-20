@@ -1,6 +1,6 @@
 # SigmaOS-mac-vm
 
-SigmaOS -mac-vm component.
+macOS virtual-machine support for SigmaOS — guest tooling and images.
 
 ## Overview
 
