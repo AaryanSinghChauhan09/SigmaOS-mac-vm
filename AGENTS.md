@@ -1,4 +1,4 @@
-# Agent instructions
+# AGENTS.md — SigmaOS-mac-vm
 
 How to work on SigmaOS Mac VM. It's written for coding agents, and it works for people too.
 
