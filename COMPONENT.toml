@@ -1,5 +1,6 @@
 [component]
 name = "sigmaos-mac-vm"
+description = "macOS virtual-machine support for SigmaOS — guest tooling and images"
 id = "sigmaos-mac-vm"
 kind = "component"
 license = "GPL-3.0-or-later"
