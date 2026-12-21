@@ -1,6 +1,5 @@
 # SigmaOS-mac-vm
 
-> SigmaOS component`SIGMAOS_FORK.md`.
   <img src="macos/SigmaOSIcon.svg" width="128" height="128" alt="Try SigmaOS logo">
 </p>
 
