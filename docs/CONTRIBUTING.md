@@ -79,4 +79,4 @@ Run `make e2e` before opening a PR that changes the app, the VM or the bridges. 
 
 Search existing issues first. Say whether the problem is in the Mac app or inside SigmaOS, and include your app version, your macOS version and your Mac. Report vulnerabilities privately through [SECURITY.md](SECURITY.md).
 
-By contributing, you agree to license your contribution under the [MIT License](LICENSE).
+By contributing, you agree to license your contribution under the [MIT License](../LICENSE).
