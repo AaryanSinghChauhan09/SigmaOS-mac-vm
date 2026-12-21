@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-mac-vm
 - **Description:** macOS virtual-machine support for SigmaOS — guest tooling and images
-- **Implementation:** Rust crate — 1 source file(s), ~50 LOC
+- **Implementation:** Rust — 1 source file(s), ~50 LOC + 43 shell script(s), ~8384 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: fix broken relative links in imported and component docs (2026-12-21)
+- **Last commit:** docs: fix remaining broken relative links (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
