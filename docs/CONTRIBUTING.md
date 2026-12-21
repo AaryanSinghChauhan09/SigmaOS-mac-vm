@@ -1,13 +1,13 @@
 # Contributing
 
-Try SigmaOS runs stock SigmaOS on an Apple Silicon Mac and bridges it to macOS. Read the principles before you change anything. [AGENTS.md](AGENTS.md) covers the workflow and rules. It is written for coding agents, and it works for people too.
+Try SigmaOS runs stock SigmaOS on an Apple Silicon Mac and bridges it to macOS. Read the principles before you change anything. [AGENTS.md](../AGENTS.md) covers the workflow and rules. It is written for coding agents, and it works for people too.
 
 ## Principles
 
 1. **Don't modify SigmaOS.** The guest is a stock `aarch64` SigmaOS install. We never edit, fork, pin or replace SigmaOS or its packages.
 2. **Do the minimum.** Change only what SigmaOS needs to work well in a VM on a Mac. If a change would also make sense on real hardware, it belongs upstream.
 3. **Two places.** Everything inside the guest is one package, `try-sigmaos`. Everything on the Mac is the app and its VM runtime.
-4. **Shells all the way down.** Try is a shell for Omarchy, and [Omarchy Installer](https://github.com/omacom/omarchy-mac-installer) is a shell for Try. This repository is the source of Try: the kit, the client that starts it and the guest package. The installer embeds and fetches the kit and adds nothing of its own to the VM, so Try updates without an installer release ([one app plan](docs/one-app.md)).
+4. **Shells all the way down.** Try is a shell for Omarchy, and [Omarchy Installer](https://github.com/omacom/omarchy-mac-installer) is a shell for Try. This repository is the source of Try: the kit, the client that starts it and the guest package. The installer embeds and fetches the kit and adds nothing of its own to the VM, so Try updates without an installer release ([one app plan](one-app.md)).
 5. **Independent updates.**
    - SigmaOS updates itself, at any time.
    - The app updates from releases, and brings a newer `try-sigmaos` package with it.
@@ -30,8 +30,8 @@ Try SigmaOS runs stock SigmaOS on an Apple Silicon Mac and bridges it to macOS. 
 
 - **One concern per PR.** A fix and a cleanup are two PRs. Small fixes don't need an issue. For larger behavioural or architecture changes, open an issue first.
 - **Commit subjects and PR titles say what changes for the user.**
-- **Use the [PR template](.github/pull_request_template.md).** Say what you tested, and what you couldn't.
-- **Update the docs:** the [manual](manual/README.md) when users will notice the change, and [docs/](docs/README.md) when the design changes.
+- **Use the [PR template](../.github/pull_request_template.md).** Say what you tested, and what you couldn't.
+- **Update the docs:** the [manual](../manual/README.md) when users will notice the change, and [docs/](README.md) when the design changes.
 - **Coding agents are welcome.** You still own every line they write, and you must have tested it.
 
 ## Writing
@@ -59,7 +59,7 @@ make help        # every target
 
 - **Builds are incremental and pinned.** Update a pinned input together with its validation.
 - **`make clean` removes build output.** `make clean-all` also deletes your VMs.
-- **Releases** follow [docs/releasing.md](docs/releasing.md).
+- **Releases** follow [docs/releasing.md](releasing.md).
 
 ## Tests and CI
 
