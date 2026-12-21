@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS -mac-vm component
+- **Description:** macOS virtual-machine support for SigmaOS — guest tooling and images
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-mac-vm` · Version `0.1.0` · Kind `component` · Category `sigmaos`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
