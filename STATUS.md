@@ -8,8 +8,8 @@
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-mac-vm` · Version `0.1.0` · Kind `component` · Category `sigmaos`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** Not recorded in COMPONENT.toml
-- **Next Milestone:** Not recorded in COMPONENT.toml
+- **Test Evidence:** 20 dedicated test file(s) under tests/
+- **Next Milestone:** Tracked under `## What's next` below
 - **Primary Language & Build:** `Shell / Config` (`Makefile`)
 - **Codebase Footprint:** 122 source file(s), 21104 non-empty LOC, 30 dedicated test file(s), Unit/Inline Tests: Yes
 - **CI Workflows:** `ci.yml`, `guest-desktop.yml`
