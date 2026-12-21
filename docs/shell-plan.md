@@ -176,7 +176,7 @@ Not done yet:
     (`[omarchy]` at `pkgs.omarchy.org/edge/$arch`, Omarchy ARM from
     `arm-mirror.omarchy.org`). `omarchy-channel-set` refuses a channel the
     platform has no template for.
-  - Lifecycle dispatch (`docs/lifecycle-dispatch.md`): plain `aarch64`
+  - Lifecycle dispatch (`SigmaOS-userland/docs/lifecycle-dispatch.md`): plain `aarch64`
     registers no platform package, so provisioning, factory reset and
     `omarchy update` take the generic Limine path, as on Snapdragon and the
     aarch64 ISO.
