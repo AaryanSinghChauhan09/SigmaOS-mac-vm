@@ -3,7 +3,7 @@ name = "sigmaos-mac-vm"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "macOS virtual-machine support for SigmaOS â guest tooling and images"
+description = "macOS virtual-machine support for SigmaOS — guest tooling and images"
 [[bin]]
 name = "sigmaos-mac-vm"
 path = "src/main.rs"
