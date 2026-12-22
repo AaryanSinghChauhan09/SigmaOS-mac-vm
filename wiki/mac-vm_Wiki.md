@@ -6,7 +6,7 @@ macOS virtual-machine support for SigmaOS — guest tooling and images
 
 SigmaOS-mac-vm is a SigmaOS component. **Kind:** component · **Category:** sigmaos
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-mac-vm`
 
 **Depends on:** (none)
 
