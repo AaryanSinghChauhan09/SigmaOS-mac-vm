@@ -89,6 +89,15 @@ When users will notice a change, update the manual. When the design changes, upd
 - **Write Markdown in full lines,** with no hard wrapping. Break lines only at structure: headings, list items, table rows.
 - **Docs describe intent and behaviour,** not implementation; that's in the code. History belongs in git.
 
+## Build & Test
+
+```sh
+cargo build
+cargo test
+cargo clippy -- -D warnings
+cargo fmt --check
+```
+
 ## Repository Skill
 
 - Read `.agents/skills/sigmaos-mac-vm-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
