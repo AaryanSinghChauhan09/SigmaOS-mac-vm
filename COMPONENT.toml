@@ -1,5 +1,5 @@
 [component]
-name = "sigmaos-mac-vm"
+name = "SigmaOS-mac-vm"
 description = "macOS virtual-machine support for SigmaOS — guest tooling and images"
 id = "sigmaos-mac-vm"
 kind = "component"
