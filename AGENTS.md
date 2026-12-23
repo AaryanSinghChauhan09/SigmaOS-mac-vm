@@ -92,10 +92,7 @@ When users will notice a change, update the manual. When the design changes, upd
 ## Build & Test
 
 ```sh
-cargo build
-cargo test
-cargo clippy -- -D warnings
-cargo fmt --check
+true  # no build step — implementation pending
 ```
 
 ## Repository Skill
