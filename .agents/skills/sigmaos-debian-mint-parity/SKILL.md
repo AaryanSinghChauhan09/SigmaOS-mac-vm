@@ -1,6 +1,6 @@
 ---
 name: sigmaos-debian-mint-parity
-description: Debian trixie and Linux Mint parity rules for SigmaOS-mac-vm (sigmaos, Rust).
+description: Debian trixie and Linux Mint parity rules for SigmaOS-mac-vm (sigmaos, Python).
 ---
 
 # SigmaOS-mac-vm — Debian & Linux Mint Parity Skill
